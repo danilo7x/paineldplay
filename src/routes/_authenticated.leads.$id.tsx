@@ -54,6 +54,7 @@ import { ProcessPanel } from "@/features/leads/components/ProcessPanel";
 import { CloseLeadDialog, ReopenDialog } from "@/features/leads/components/ProcessDialogs";
 import { CallScriptSheet, ObjectionsSheet } from "@/features/leads/components/ScriptAndTemplates";
 import { Timeline } from "@/features/leads/components/Timeline";
+import { AdicionarAgenda } from "@/components/AdicionarAgenda";
 import {
   DueBadge,
   OwnerChip,
@@ -344,6 +345,13 @@ function LeadDetailPage() {
                     }
                     fallback="Responsável não definido"
                   />
+                  {lead.data_lembrete && (
+                    <AdicionarAgenda
+                      titulo={`${lead.proximo_passo} · ${lead.nome}`}
+                      dia={lead.data_lembrete}
+                      descricao={[lead.empresa, lead.telefone].filter(Boolean).join(" · ") || null}
+                    />
+                  )}
                 </div>
               </div>
             ) : (

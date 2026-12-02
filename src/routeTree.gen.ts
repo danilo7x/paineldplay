@@ -25,6 +25,7 @@ import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedRaniRouteImport } from './routes/_authenticated.rani'
 import { Route as AuthenticatedSociosRouteImport } from './routes/_authenticated.socios'
 import { Route as AuthenticatedSucessoRouteImport } from './routes/_authenticated.sucesso'
+import { Route as ApiAgendaRouteImport } from './routes/api/agenda'
 import { Route as AuthenticatedFerramentasObjecoesRouteImport } from './routes/_authenticated.ferramentas.objecoes'
 import { Route as AuthenticatedFerramentasRoteiroRouteImport } from './routes/_authenticated.ferramentas.roteiro'
 import { Route as AuthenticatedFerramentasTemplatesRouteImport } from './routes/_authenticated.ferramentas.templates'
@@ -120,6 +121,11 @@ const AuthenticatedSucessoRoute = AuthenticatedSucessoRouteImport.update({
   id: '/sucesso',
   path: '/sucesso',
   getParentRoute: () => AuthenticatedRoute,
+} as any)
+const ApiAgendaRoute = ApiAgendaRouteImport.update({
+  id: '/api/agenda',
+  path: '/api/agenda',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedFerramentasObjecoesRoute =
   AuthenticatedFerramentasObjecoesRouteImport.update({
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/rani': typeof AuthenticatedRaniRouteWithChildren
   '/socios': typeof AuthenticatedSociosRoute
   '/sucesso': typeof AuthenticatedSucessoRoute
+  '/api/agenda': typeof ApiAgendaRoute
   '/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -252,6 +259,7 @@ export interface FileRoutesByTo {
   '/perfil': typeof AuthenticatedPerfilRoute
   '/socios': typeof AuthenticatedSociosRoute
   '/sucesso': typeof AuthenticatedSucessoRoute
+  '/api/agenda': typeof ApiAgendaRoute
   '/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -286,6 +294,7 @@ export interface FileRoutesById {
   '/_authenticated/rani': typeof AuthenticatedRaniRouteWithChildren
   '/_authenticated/socios': typeof AuthenticatedSociosRoute
   '/_authenticated/sucesso': typeof AuthenticatedSucessoRoute
+  '/api/agenda': typeof ApiAgendaRoute
   '/_authenticated/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/_authenticated/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/_authenticated/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -320,6 +329,7 @@ export interface FileRouteTypes {
     | '/rani'
     | '/socios'
     | '/sucesso'
+    | '/api/agenda'
     | '/ferramentas/objecoes'
     | '/ferramentas/roteiro'
     | '/ferramentas/templates'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/socios'
     | '/sucesso'
+    | '/api/agenda'
     | '/ferramentas/objecoes'
     | '/ferramentas/roteiro'
     | '/ferramentas/templates'
@@ -384,6 +395,7 @@ export interface FileRouteTypes {
     | '/_authenticated/rani'
     | '/_authenticated/socios'
     | '/_authenticated/sucesso'
+    | '/api/agenda'
     | '/_authenticated/ferramentas/objecoes'
     | '/_authenticated/ferramentas/roteiro'
     | '/_authenticated/ferramentas/templates'
@@ -404,6 +416,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  ApiAgendaRoute: typeof ApiAgendaRoute
   ApiRaniChatRoute: typeof ApiRaniChatRoute
 }
 
@@ -520,6 +533,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sucesso'
       preLoaderRoute: typeof AuthenticatedSucessoRouteImport
       parentRoute: typeof AuthenticatedRoute
+    }
+    '/api/agenda': {
+      id: '/api/agenda'
+      path: '/api/agenda'
+      fullPath: '/api/agenda'
+      preLoaderRoute: typeof ApiAgendaRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/ferramentas/objecoes': {
       id: '/_authenticated/ferramentas/objecoes'
@@ -708,6 +728,7 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  ApiAgendaRoute: ApiAgendaRoute,
   ApiRaniChatRoute: ApiRaniChatRoute,
 }
 export const routeTree = rootRouteImport

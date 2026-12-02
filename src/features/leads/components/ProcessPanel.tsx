@@ -3,6 +3,7 @@ import { CalendarCheck2, CheckCircle2, Circle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AdicionarAgenda } from "@/components/AdicionarAgenda";
 import type { TemplateVars } from "../cadence";
 import {
   ACTIVE_STAGES,
@@ -114,6 +115,15 @@ export function ProcessPanel({
             )}
             {lead.reuniao_local && (
               <p className="truncate text-[11px] text-muted-foreground">{lead.reuniao_local}</p>
+            )}
+            {lead.reuniao_em && pendingMeeting && (
+              <div className="mt-2">
+                <AdicionarAgenda
+                  titulo={`Reunião de diagnóstico · ${lead.nome}`}
+                  inicio={lead.reuniao_em}
+                  local={lead.reuniao_local}
+                />
+              </div>
             )}
           </div>
           {!closed && (
