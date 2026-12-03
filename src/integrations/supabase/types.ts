@@ -51,6 +51,39 @@ export type Database = {
         }
         Relationships: []
       }
+      client_notes: {
+        Row: {
+          autor_id: string | null
+          client_id: string
+          conteudo: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id?: string | null
+          client_id: string
+          conteudo: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          autor_id?: string | null
+          client_id?: string
+          conteudo?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_notes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clients: {
         Row: {
           contato: string | null
@@ -1244,6 +1277,60 @@ export type Database = {
           },
         ]
       }
+      project_domains: {
+        Row: {
+          avisar_dias: number
+          created_at: string
+          created_by: string | null
+          id: string
+          nome: string
+          pagador: string
+          project_id: string
+          renovado_em: string | null
+          tipo: string
+          updated_at: string
+          valor: number | null
+          vence_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avisar_dias?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          nome: string
+          pagador?: string
+          project_id: string
+          renovado_em?: string | null
+          tipo?: string
+          updated_at?: string
+          valor?: number | null
+          vence_em?: string | null
+        }
+        Update: {
+          avisar_dias?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          nome?: string
+          pagador?: string
+          project_id?: string
+          renovado_em?: string | null
+          tipo?: string
+          updated_at?: string
+          valor?: number | null
+          vence_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_domains_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
           created_at: string
@@ -1314,7 +1401,9 @@ export type Database = {
           descricao: string | null
           id: string
           ordem: number
+          prazo: string | null
           project_id: string
+          responsavel_id: string | null
           status: Database["public"]["Enums"]["project_step_status"]
           titulo: string
           updated_at: string
@@ -1326,7 +1415,9 @@ export type Database = {
           descricao?: string | null
           id?: string
           ordem?: number
+          prazo?: string | null
           project_id: string
+          responsavel_id?: string | null
           status?: Database["public"]["Enums"]["project_step_status"]
           titulo: string
           updated_at?: string
@@ -1337,7 +1428,9 @@ export type Database = {
           descricao?: string | null
           id?: string
           ordem?: number
+          prazo?: string | null
           project_id?: string
+          responsavel_id?: string | null
           status?: Database["public"]["Enums"]["project_step_status"]
           titulo?: string
           updated_at?: string
@@ -1352,41 +1445,89 @@ export type Database = {
           },
         ]
       }
+      project_support: {
+        Row: {
+          autor_id: string | null
+          created_at: string
+          id: string
+          project_id: string
+          resolvido_em: string | null
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id?: string | null
+          created_at?: string
+          id?: string
+          project_id: string
+          resolvido_em?: string | null
+          titulo: string
+        }
+        Update: {
+          autor_id?: string | null
+          created_at?: string
+          id?: string
+          project_id?: string
+          resolvido_em?: string | null
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_support_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
+          claude_chat_url: string | null
           client_id: string | null
           cliente: string | null
           created_at: string
           created_by: string | null
           descricao: string | null
+          github_url: string | null
           id: string
+          lovable_url: string | null
           nome: string
           servico: string | null
+          site_url: string | null
           status: Database["public"]["Enums"]["project_status"]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          claude_chat_url?: string | null
           client_id?: string | null
           cliente?: string | null
           created_at?: string
           created_by?: string | null
           descricao?: string | null
+          github_url?: string | null
           id?: string
+          lovable_url?: string | null
           nome: string
           servico?: string | null
+          site_url?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
         }
         Update: {
+          claude_chat_url?: string | null
           client_id?: string | null
           cliente?: string | null
           created_at?: string
           created_by?: string | null
           descricao?: string | null
+          github_url?: string | null
           id?: string
+          lovable_url?: string | null
           nome?: string
           servico?: string | null
+          site_url?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
         }
@@ -1764,6 +1905,10 @@ export type Database = {
       }
       can_access_lead: {
         Args: { _lead_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_see_client: {
+        Args: { _client_id: string; _user_id: string }
         Returns: boolean
       }
       generate_recurrences: { Args: Record<PropertyKey, never>; Returns: Json }
