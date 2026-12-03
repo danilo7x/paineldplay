@@ -157,7 +157,7 @@ function Inicio() {
             { rotulo: "Meus projetos", valor: String(projetos.length), detalhe: "ativos", to: "/projetos" },
             { rotulo: "Etapas comigo", valor: String(etapasComigo), detalhe: "com prazo até 3 dias", cor: etapasComigo ? "text-amber-300" : undefined, to: "/pendencias" },
             { rotulo: "Avisos", valor: String(avisos.length), detalhe: "recentes", to: "/avisos" },
-            { rotulo: "Notas", valor: "Abrir", detalhe: "suas anotações", to: "/notas" },
+            { rotulo: "Pendências", valor: String(pendencias.length), detalhe: "hoje e próximos dias", to: "/pendencias" },
           ];
 
   const hojePend = pendencias.filter((p) => p.dias <= 0).length;
