@@ -174,7 +174,7 @@ function ClienteDetalhe() {
           {client.nome.slice(0, 2).toUpperCase()}
         </div>
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{client.nome}</h1>
+          <h1 className="line-clamp-2 break-words text-2xl font-semibold leading-tight tracking-tight">{client.nome}</h1>
           <p className="text-sm text-muted-foreground">
             Cliente desde {new Date(client.created_at).toLocaleDateString("pt-BR", { month: "short", year: "numeric" })}
           </p>

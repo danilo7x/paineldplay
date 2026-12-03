@@ -481,7 +481,54 @@ function FaturamentoPage() {
               Nenhuma venda no filtro atual.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border">
+            <>
+            {/* Celular: um cartão por venda, com o "Recebi" à mão. */}
+            <div className="space-y-2 md:hidden">
+              {sales.map((s) => {
+                const proj = projectMap.get(s.project_id);
+                const meta = STATUS_META[s.status];
+                return (
+                  <div key={s.id} className="rounded-2xl border border-border bg-background/40 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-base font-bold">{s.cliente_nome}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(s.data + "T00:00:00").toLocaleDateString("pt-BR")}
+                          {proj?.nome ? ` · ${proj.nome}` : ""}
+                          {s.subscription_id ? " · assinatura" : ""}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-base font-bold">{brl(Number(s.valor))}</p>
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      {s.status === "pendente" && (
+                        <Button
+                          className="h-11 flex-1"
+                          onClick={async () => {
+                            const { error } = await supabase.from("sales").update({ status: "pago" }).eq("id", s.id);
+                            if (error) return toast.error("Não foi possível salvar", { description: error.message });
+                            toast.success("Recebimento registrado");
+                            fetchSales();
+                          }}
+                        >
+                          Recebi
+                        </Button>
+                      )}
+                      <Button variant="secondary" className="h-11 flex-1" onClick={() => setEditSale(s)}>
+                        <Pencil className="size-4" /> Editar
+                      </Button>
+                      <Button variant="secondary" size="icon" className="size-11" aria-label="Anexos" onClick={() => setAttachmentsSale(s)}>
+                        <Paperclip className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto rounded-xl border border-border md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="border-border hover:bg-transparent">
@@ -587,6 +634,7 @@ function FaturamentoPage() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
 
           {!loading && sales.length > 0 && (

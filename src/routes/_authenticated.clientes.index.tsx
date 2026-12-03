@@ -174,7 +174,7 @@ function ClientesPage() {
                   <Link
                     to="/clientes/$id"
                     params={{ id: c.id }}
-                    className="block truncate text-base font-bold after:absolute after:inset-0"
+                    className="line-clamp-2 block break-words text-base font-bold leading-snug after:absolute after:inset-0"
                   >
                     {c.nome}
                   </Link>
@@ -188,7 +188,7 @@ function ClientesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-10 text-rose-300 hover:text-rose-200"
+                      className="hidden size-10 text-rose-300 hover:text-rose-200 sm:inline-flex"
                       aria-label={`Excluir ${c.nome}`}
                       onClick={() => remove(c)}
                     >

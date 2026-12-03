@@ -223,8 +223,8 @@ function ProjectDetail() {
       </div>
 
       <Card className="rounded-xl border-border bg-card">
-        <CardContent className="space-y-5 p-6">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
+        <CardContent className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
             <div className="min-w-0">
               {/* O cliente só aparece quando o nome é diferente do projeto. */}
               {project.cliente && project.cliente === project.nome ? null : project.client_id ? (
@@ -240,7 +240,7 @@ function ProjectDetail() {
                   {project.cliente ?? "Sem cliente"}
                 </p>
               )}
-              <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight">
+              <h1 className="mt-1 break-words text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
                 {project.nome}
               </h1>
               {project.descricao && (
@@ -249,13 +249,13 @@ function ProjectDetail() {
             </div>
             <div className="shrink-0">
               {isAdmin ? (
-                <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+                <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
                   <Select
                     value={project.servico ?? "none"}
                     onValueChange={(v) => updateServico(v === "none" ? null : v)}
                   >
                     <SelectTrigger
-                      className="h-8 w-auto gap-2 rounded-full border-border bg-background/40 px-3 text-xs"
+                      className="h-10 w-auto gap-2 rounded-full border-border bg-background/40 px-3 text-xs sm:h-8"
                       aria-label="Serviço do projeto"
                     >
                       <SelectValue />
@@ -270,7 +270,7 @@ function ProjectDetail() {
                     </SelectContent>
                   </Select>
                   <Select value={project.status} onValueChange={(v) => updateStatus(v as ProjectStatus)}>
-                  <SelectTrigger className={`h-8 rounded-full border-0 px-3 text-xs ${meta.className}`}>
+                  <SelectTrigger className={`h-10 w-auto rounded-full border-0 px-3 text-xs sm:h-8 ${meta.className}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -284,7 +284,7 @@ function ProjectDetail() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="ml-auto size-10 text-destructive hover:bg-destructive/10 hover:text-destructive sm:ml-0 sm:size-8"
                     onClick={() => setConfirmDelete(true)}
                     title="Apagar projeto"
                   >
@@ -292,7 +292,7 @@ function ProjectDetail() {
                   </Button>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
+                <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
                   {serviceLabel(project.servico) && (
                     <span className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground">
                       {serviceLabel(project.servico)}
