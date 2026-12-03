@@ -15,7 +15,6 @@ import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedArquivosRouteImport } from './routes/_authenticated.arquivos'
 import { Route as AuthenticatedAtividadeRouteImport } from './routes/_authenticated.atividade'
 import { Route as AuthenticatedAvisosRouteImport } from './routes/_authenticated.avisos'
-import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated.clientes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated.equipe'
 import { Route as AuthenticatedFaturamentoRouteImport } from './routes/_authenticated.faturamento'
@@ -26,6 +25,8 @@ import { Route as AuthenticatedRaniRouteImport } from './routes/_authenticated.r
 import { Route as AuthenticatedSociosRouteImport } from './routes/_authenticated.socios'
 import { Route as AuthenticatedSucessoRouteImport } from './routes/_authenticated.sucesso'
 import { Route as ApiAgendaRouteImport } from './routes/api/agenda'
+import { Route as AuthenticatedClientesIndexRouteImport } from './routes/_authenticated.clientes.index'
+import { Route as AuthenticatedClientesIdRouteImport } from './routes/_authenticated.clientes.$id'
 import { Route as AuthenticatedFerramentasObjecoesRouteImport } from './routes/_authenticated.ferramentas.objecoes'
 import { Route as AuthenticatedFerramentasRoteiroRouteImport } from './routes/_authenticated.ferramentas.roteiro'
 import { Route as AuthenticatedFerramentasTemplatesRouteImport } from './routes/_authenticated.ferramentas.templates'
@@ -69,11 +70,6 @@ const AuthenticatedAtividadeRoute = AuthenticatedAtividadeRouteImport.update({
 const AuthenticatedAvisosRoute = AuthenticatedAvisosRouteImport.update({
   id: '/avisos',
   path: '/avisos',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -126,6 +122,17 @@ const ApiAgendaRoute = ApiAgendaRouteImport.update({
   id: '/api/agenda',
   path: '/api/agenda',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedClientesIndexRoute =
+  AuthenticatedClientesIndexRouteImport.update({
+    id: '/clientes/',
+    path: '/clientes/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedClientesIdRoute = AuthenticatedClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFerramentasObjecoesRoute =
   AuthenticatedFerramentasObjecoesRouteImport.update({
@@ -217,7 +224,6 @@ export interface FileRoutesByFullPath {
   '/arquivos': typeof AuthenticatedArquivosRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
   '/avisos': typeof AuthenticatedAvisosRoute
-  '/clientes': typeof AuthenticatedClientesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/faturamento': typeof AuthenticatedFaturamentoRoute
@@ -228,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/socios': typeof AuthenticatedSociosRoute
   '/sucesso': typeof AuthenticatedSucessoRoute
   '/api/agenda': typeof ApiAgendaRoute
+  '/clientes/$id': typeof AuthenticatedClientesIdRoute
   '/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/rani/$threadId': typeof AuthenticatedRaniThreadIdRoute
   '/api/rani/chat': typeof ApiRaniChatRoute
+  '/clientes/': typeof AuthenticatedClientesIndexRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
   '/projetos/': typeof AuthenticatedProjetosIndexRoute
   '/rani/': typeof AuthenticatedRaniIndexRoute
@@ -250,7 +258,6 @@ export interface FileRoutesByTo {
   '/arquivos': typeof AuthenticatedArquivosRoute
   '/atividade': typeof AuthenticatedAtividadeRoute
   '/avisos': typeof AuthenticatedAvisosRoute
-  '/clientes': typeof AuthenticatedClientesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
   '/faturamento': typeof AuthenticatedFaturamentoRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/socios': typeof AuthenticatedSociosRoute
   '/sucesso': typeof AuthenticatedSucessoRoute
   '/api/agenda': typeof ApiAgendaRoute
+  '/clientes/$id': typeof AuthenticatedClientesIdRoute
   '/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -272,6 +280,7 @@ export interface FileRoutesByTo {
   '/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/rani/$threadId': typeof AuthenticatedRaniThreadIdRoute
   '/api/rani/chat': typeof ApiRaniChatRoute
+  '/clientes': typeof AuthenticatedClientesIndexRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
   '/projetos': typeof AuthenticatedProjetosIndexRoute
   '/rani': typeof AuthenticatedRaniIndexRoute
@@ -284,7 +293,6 @@ export interface FileRoutesById {
   '/_authenticated/arquivos': typeof AuthenticatedArquivosRoute
   '/_authenticated/atividade': typeof AuthenticatedAtividadeRoute
   '/_authenticated/avisos': typeof AuthenticatedAvisosRoute
-  '/_authenticated/clientes': typeof AuthenticatedClientesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
   '/_authenticated/faturamento': typeof AuthenticatedFaturamentoRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/_authenticated/socios': typeof AuthenticatedSociosRoute
   '/_authenticated/sucesso': typeof AuthenticatedSucessoRoute
   '/api/agenda': typeof ApiAgendaRoute
+  '/_authenticated/clientes/$id': typeof AuthenticatedClientesIdRoute
   '/_authenticated/ferramentas/objecoes': typeof AuthenticatedFerramentasObjecoesRoute
   '/_authenticated/ferramentas/roteiro': typeof AuthenticatedFerramentasRoteiroRoute
   '/_authenticated/ferramentas/templates': typeof AuthenticatedFerramentasTemplatesRoute
@@ -307,6 +316,7 @@ export interface FileRoutesById {
   '/_authenticated/projetos/$id': typeof AuthenticatedProjetosIdRoute
   '/_authenticated/rani/$threadId': typeof AuthenticatedRaniThreadIdRoute
   '/api/rani/chat': typeof ApiRaniChatRoute
+  '/_authenticated/clientes/': typeof AuthenticatedClientesIndexRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
   '/_authenticated/projetos/': typeof AuthenticatedProjetosIndexRoute
   '/_authenticated/rani/': typeof AuthenticatedRaniIndexRoute
@@ -319,7 +329,6 @@ export interface FileRouteTypes {
     | '/arquivos'
     | '/atividade'
     | '/avisos'
-    | '/clientes'
     | '/dashboard'
     | '/equipe'
     | '/faturamento'
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/socios'
     | '/sucesso'
     | '/api/agenda'
+    | '/clientes/$id'
     | '/ferramentas/objecoes'
     | '/ferramentas/roteiro'
     | '/ferramentas/templates'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/projetos/$id'
     | '/rani/$threadId'
     | '/api/rani/chat'
+    | '/clientes/'
     | '/leads/'
     | '/projetos/'
     | '/rani/'
@@ -352,7 +363,6 @@ export interface FileRouteTypes {
     | '/arquivos'
     | '/atividade'
     | '/avisos'
-    | '/clientes'
     | '/dashboard'
     | '/equipe'
     | '/faturamento'
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/socios'
     | '/sucesso'
     | '/api/agenda'
+    | '/clientes/$id'
     | '/ferramentas/objecoes'
     | '/ferramentas/roteiro'
     | '/ferramentas/templates'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/projetos/$id'
     | '/rani/$threadId'
     | '/api/rani/chat'
+    | '/clientes'
     | '/leads'
     | '/projetos'
     | '/rani'
@@ -385,7 +397,6 @@ export interface FileRouteTypes {
     | '/_authenticated/arquivos'
     | '/_authenticated/atividade'
     | '/_authenticated/avisos'
-    | '/_authenticated/clientes'
     | '/_authenticated/dashboard'
     | '/_authenticated/equipe'
     | '/_authenticated/faturamento'
@@ -396,6 +407,7 @@ export interface FileRouteTypes {
     | '/_authenticated/socios'
     | '/_authenticated/sucesso'
     | '/api/agenda'
+    | '/_authenticated/clientes/$id'
     | '/_authenticated/ferramentas/objecoes'
     | '/_authenticated/ferramentas/roteiro'
     | '/_authenticated/ferramentas/templates'
@@ -408,6 +420,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projetos/$id'
     | '/_authenticated/rani/$threadId'
     | '/api/rani/chat'
+    | '/_authenticated/clientes/'
     | '/_authenticated/leads/'
     | '/_authenticated/projetos/'
     | '/_authenticated/rani/'
@@ -462,13 +475,6 @@ declare module '@tanstack/react-router' {
       path: '/avisos'
       fullPath: '/avisos'
       preLoaderRoute: typeof AuthenticatedAvisosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/clientes': {
-      id: '/_authenticated/clientes'
-      path: '/clientes'
-      fullPath: '/clientes'
-      preLoaderRoute: typeof AuthenticatedClientesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/dashboard': {
@@ -540,6 +546,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/agenda'
       preLoaderRoute: typeof ApiAgendaRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/clientes/': {
+      id: '/_authenticated/clientes/'
+      path: '/clientes'
+      fullPath: '/clientes/'
+      preLoaderRoute: typeof AuthenticatedClientesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/clientes/$id': {
+      id: '/_authenticated/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/clientes/$id'
+      preLoaderRoute: typeof AuthenticatedClientesIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/ferramentas/objecoes': {
       id: '/_authenticated/ferramentas/objecoes'
@@ -667,7 +687,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedArquivosRoute: typeof AuthenticatedArquivosRoute
   AuthenticatedAtividadeRoute: typeof AuthenticatedAtividadeRoute
   AuthenticatedAvisosRoute: typeof AuthenticatedAvisosRoute
-  AuthenticatedClientesRoute: typeof AuthenticatedClientesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
   AuthenticatedFaturamentoRoute: typeof AuthenticatedFaturamentoRoute
@@ -677,6 +696,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedRaniRoute: typeof AuthenticatedRaniRouteWithChildren
   AuthenticatedSociosRoute: typeof AuthenticatedSociosRoute
   AuthenticatedSucessoRoute: typeof AuthenticatedSucessoRoute
+  AuthenticatedClientesIdRoute: typeof AuthenticatedClientesIdRoute
   AuthenticatedFerramentasObjecoesRoute: typeof AuthenticatedFerramentasObjecoesRoute
   AuthenticatedFerramentasRoteiroRoute: typeof AuthenticatedFerramentasRoteiroRoute
   AuthenticatedFerramentasTemplatesRoute: typeof AuthenticatedFerramentasTemplatesRoute
@@ -687,6 +707,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedLeadsRelatoriosRoute: typeof AuthenticatedLeadsRelatoriosRoute
   AuthenticatedMembrosIdRoute: typeof AuthenticatedMembrosIdRoute
   AuthenticatedProjetosIdRoute: typeof AuthenticatedProjetosIdRoute
+  AuthenticatedClientesIndexRoute: typeof AuthenticatedClientesIndexRoute
   AuthenticatedLeadsIndexRoute: typeof AuthenticatedLeadsIndexRoute
   AuthenticatedProjetosIndexRoute: typeof AuthenticatedProjetosIndexRoute
 }
@@ -696,7 +717,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedArquivosRoute: AuthenticatedArquivosRoute,
   AuthenticatedAtividadeRoute: AuthenticatedAtividadeRoute,
   AuthenticatedAvisosRoute: AuthenticatedAvisosRoute,
-  AuthenticatedClientesRoute: AuthenticatedClientesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
   AuthenticatedFaturamentoRoute: AuthenticatedFaturamentoRoute,
@@ -706,6 +726,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedRaniRoute: AuthenticatedRaniRouteWithChildren,
   AuthenticatedSociosRoute: AuthenticatedSociosRoute,
   AuthenticatedSucessoRoute: AuthenticatedSucessoRoute,
+  AuthenticatedClientesIdRoute: AuthenticatedClientesIdRoute,
   AuthenticatedFerramentasObjecoesRoute: AuthenticatedFerramentasObjecoesRoute,
   AuthenticatedFerramentasRoteiroRoute: AuthenticatedFerramentasRoteiroRoute,
   AuthenticatedFerramentasTemplatesRoute:
@@ -717,6 +738,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedLeadsRelatoriosRoute: AuthenticatedLeadsRelatoriosRoute,
   AuthenticatedMembrosIdRoute: AuthenticatedMembrosIdRoute,
   AuthenticatedProjetosIdRoute: AuthenticatedProjetosIdRoute,
+  AuthenticatedClientesIndexRoute: AuthenticatedClientesIndexRoute,
   AuthenticatedLeadsIndexRoute: AuthenticatedLeadsIndexRoute,
   AuthenticatedProjetosIndexRoute: AuthenticatedProjetosIndexRoute,
 }

@@ -47,6 +47,8 @@ import {
 } from "@/features/projects/status";
 import { PROJECT_SERVICES, serviceLabel } from "@/features/projects/services";
 import { SucessoTab } from "@/features/sucesso/SucessoTab";
+import { StepEditDialog, SuporteTab, TecnicoTab, type StepEditable } from "@/features/projects/ProjectExtras";
+import { diasAte, type ProjectLinks } from "@/features/projects/extra";
 
 type Project = {
   id: string;
@@ -56,7 +58,7 @@ type Project = {
   descricao: string | null;
   status: ProjectStatus;
   servico: string | null;
-};
+} & Partial<ProjectLinks>;
 type MemberProfile = { id: string; nome: string | null; email: string | null; avatar_url: string | null };
 type Step = {
   id: string;
@@ -66,6 +68,8 @@ type Step = {
   ordem: number;
   autor_id: string | null;
   created_at: string;
+  prazo?: string | null;
+  responsavel_id?: string | null;
 };
 type Note = { id: string; conteudo: string; autor_id: string | null; created_at: string };
 type Credential = {
@@ -225,8 +229,9 @@ function ProjectDetail() {
               {/* O cliente só aparece quando o nome é diferente do projeto. */}
               {project.cliente && project.cliente === project.nome ? null : project.client_id ? (
                 <Link
-                  to="/clientes"
-                  className="text-xs text-primary hover:underline"
+                  to="/clientes/$id"
+                  params={{ id: project.client_id }}
+                  className="text-sm text-primary hover:underline"
                 >
                   {project.cliente ?? "Cliente"}
                 </Link>
@@ -361,8 +366,8 @@ function ProjectDetail() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue={aba === "sucesso" ? "sucesso" : "progresso"}>
-        <TabsList className="rounded-full bg-card/60">
+      <Tabs defaultValue={aba && ["sucesso", "tecnico", "suporte"].includes(aba) ? aba : "progresso"}>
+        <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-full bg-card/60 [&>button]:min-h-10 [&>button]:shrink-0">
           <TabsTrigger value="progresso" className="rounded-full">
             Progresso
           </TabsTrigger>
@@ -371,6 +376,12 @@ function ProjectDetail() {
           </TabsTrigger>
           <TabsTrigger value="notas" className="rounded-full">
             Notas
+          </TabsTrigger>
+          <TabsTrigger value="tecnico" className="rounded-full">
+            Técnico
+          </TabsTrigger>
+          <TabsTrigger value="suporte" className="rounded-full">
+            Suporte
           </TabsTrigger>
           <TabsTrigger value="credenciais" className="rounded-full">
             Credenciais
@@ -389,8 +400,26 @@ function ProjectDetail() {
             authorMap={authorMap}
             canEdit={canEditContent}
             currentUserId={user.id}
+            people={members.length ? members : team}
             onChange={fetchAll}
           />
+        </TabsContent>
+        <TabsContent value="tecnico" className="mt-4">
+          <TecnicoTab
+            projectId={project.id}
+            links={{
+              github_url: project.github_url ?? null,
+              claude_chat_url: project.claude_chat_url ?? null,
+              lovable_url: project.lovable_url ?? null,
+              site_url: project.site_url ?? null,
+            }}
+            isAdmin={isAdmin}
+            canEdit={canEditContent}
+            onLinksChange={(l) => setProject({ ...project, ...l })}
+          />
+        </TabsContent>
+        <TabsContent value="suporte" className="mt-4">
+          <SuporteTab projectId={project.id} canEdit={canEditContent} currentUserId={user.id} />
         </TabsContent>
         <TabsContent value="sucesso" className="mt-4">
           <SucessoTab
@@ -451,6 +480,7 @@ function ProgressTab({
   authorMap,
   canEdit,
   currentUserId,
+  people,
   onChange,
 }: {
   projectId: string;
@@ -458,9 +488,11 @@ function ProgressTab({
   authorMap: Map<string, MemberProfile>;
   canEdit: boolean;
   currentUserId: string;
+  people: MemberProfile[];
   onChange: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<StepEditable | null>(null);
 
   async function setStatus(step: Step, status: ProjectStepStatus) {
     const { error } = await supabase.from("project_steps").update({ status }).eq("id", step.id);
@@ -527,10 +559,34 @@ function ProgressTab({
                   >
                     {s.status === "concluido" && <Check className="size-2.5 text-background" />}
                   </span>
-                  <div className="rounded-lg border border-border p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 rounded-lg border border-border p-3 sm:p-4">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => setStatus(s, s.status === "concluido" ? "pendente" : "concluido")}
+                        aria-label={s.status === "concluido" ? `Reabrir ${s.titulo}` : `Concluir ${s.titulo}`}
+                        className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition ${
+                          s.status === "concluido"
+                            ? "border-emerald-400 bg-emerald-400 text-background"
+                            : "border-muted-foreground/40 hover:border-primary"
+                        }`}
+                      >
+                        {s.status === "concluido" && <Check className="size-5" />}
+                      </button>
+                    )}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">{s.titulo}</p>
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditing(s)}
+                            className={`text-left text-sm font-medium hover:underline ${s.status === "concluido" ? "text-muted-foreground line-through" : ""}`}
+                          >
+                            {s.titulo}
+                          </button>
+                        ) : (
+                          <p className="text-sm font-medium">{s.titulo}</p>
+                        )}
                         {s.descricao && (
                           <p className="mt-1 text-xs text-muted-foreground">{s.descricao}</p>
                         )}
@@ -540,6 +596,14 @@ function ProgressTab({
                             <span className={`rounded-full px-2 py-0.5 ${meta.className}`}>
                               {meta.label}
                             </span>
+                          )}
+                          {s.prazo && s.status !== "concluido" && (
+                            <span className={diasAte(s.prazo) <= 0 ? "text-amber-400" : undefined}>
+                              Prazo {new Date(`${s.prazo}T12:00:00`).toLocaleDateString("pt-BR")}
+                            </span>
+                          )}
+                          {s.responsavel_id && authorMap.get(s.responsavel_id) && (
+                            <span>com {authorMap.get(s.responsavel_id)?.nome ?? authorMap.get(s.responsavel_id)?.email}</span>
                           )}
                           {author && <span>por {author.nome ?? author.email}</span>}
                           <span>{new Date(s.created_at).toLocaleDateString("pt-BR")}</span>
@@ -599,6 +663,15 @@ function ProgressTab({
             })}
           </ol>
         )}
+        <StepEditDialog
+          step={editing}
+          people={people}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            onChange();
+          }}
+        />
       </CardContent>
     </Card>
   );
