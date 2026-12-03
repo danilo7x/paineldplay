@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Contact, Loader2, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export const Route = createFileRoute("/_authenticated/clientes")({
+export const Route = createFileRoute("/_authenticated/clientes/")({
   component: ClientesPage,
 });
 
@@ -156,7 +156,7 @@ function ClientesPage() {
             return (
               <Card
                 key={c.id}
-                className="rounded-xl border-border bg-card"
+                className="relative rounded-xl border-border bg-card"
               >
                 <CardContent className="space-y-3 p-5">
                   <div className="flex items-start gap-3">
@@ -164,7 +164,13 @@ function ClientesPage() {
                       <Contact className="size-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-semibold">{c.nome}</p>
+                      <Link
+                        to="/clientes/$id"
+                        params={{ id: c.id }}
+                        className="block truncate text-base font-semibold after:absolute after:inset-0 hover:text-primary"
+                      >
+                        {c.nome}
+                      </Link>
                       {c.email && (
                         <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                           <Mail className="size-3" /> {c.email}
@@ -176,7 +182,7 @@ function ClientesPage() {
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-col gap-1">
+                    <div className="relative z-10 flex flex-col gap-1">
                       <Button
                         variant="ghost"
                         size="icon"

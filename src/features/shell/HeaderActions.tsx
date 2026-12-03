@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Route as AuthRoute } from "@/routes/_authenticated";
 import { useProfile } from "@/lib/profile-context";
+import { usePendencias } from "./usePendencias";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -58,7 +59,8 @@ function iconFor(tipo: string) {
 }
 
 export function HeaderActions() {
-  const { user, isAdmin } = AuthRoute.useRouteContext();
+  const { user, isAdmin, isContador } = AuthRoute.useRouteContext();
+  const pendencias = usePendencias(user.id, { isAdmin, isContador });
   const { profile, firstName, initials } = useProfile();
   const navigate = useNavigate();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -86,7 +88,8 @@ export function HeaderActions() {
     };
   }, [user.id]);
 
-  const unread = items.filter((i) => !i.lida_em).length;
+  const naoLidas = items.filter((i) => !i.lida_em).length;
+  const unread = naoLidas + pendencias.length;
 
   async function markAllRead() {
     const ids = items.filter((i) => !i.lida_em).map((i) => i.id);
@@ -126,8 +129,8 @@ export function HeaderActions() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="relative grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
-            aria-label="Notificações"
+            className="relative grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground md:size-8"
+            aria-label={`Notificações e pendências: ${unread}`}
           >
             <Bell className="size-4" />
             {unread > 0 && (
@@ -145,7 +148,7 @@ export function HeaderActions() {
         >
           <DropdownMenuLabel className="flex items-center justify-between">
             <span>Notificações</span>
-            {unread > 0 ? (
+            {naoLidas > 0 ? (
               <button
                 type="button"
                 onClick={markAllRead}
@@ -158,7 +161,35 @@ export function HeaderActions() {
             )}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {items.length === 0 ? (
+          {pendencias.length > 0 && (
+            <>
+              <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Pendências
+              </p>
+              <div className="max-h-72 overflow-y-auto">
+                {pendencias.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => navigate({ href: p.link })}
+                    className="flex min-h-12 w-full items-start gap-2 px-3 py-2 text-left text-sm transition hover:bg-accent/60"
+                  >
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-card/60 text-[9px] font-bold text-primary">
+                      {p.tipo === "mensalidade" ? "R$" : p.tipo === "dominio" ? "WWW" : "ET"}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 font-medium">{p.titulo}</span>
+                      <span className={`block text-[11px] ${p.atrasada ? "text-rose-300" : p.dias <= 1 ? "text-amber-300" : "text-muted-foreground"}`}>
+                        {p.sub}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <DropdownMenuSeparator />
+            </>
+          )}
+          {items.length === 0 && pendencias.length > 0 ? null : items.length === 0 ? (
             <div className="px-3 py-8 text-center text-xs text-muted-foreground">
               <Bell className="mx-auto mb-2 size-5 opacity-40" />
               Nada por aqui ainda.

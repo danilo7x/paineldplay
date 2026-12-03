@@ -21,6 +21,7 @@ import { applyLeadFilters, useLeadFilters } from "@/features/leads/filters";
 import { LeadBoard } from "@/features/leads/components/LeadBoard";
 import { LeadFiltersBar, PageHeader } from "@/features/leads/components/LeadFilters";
 import { LeadFormDialog } from "@/features/leads/components/LeadFormDialog";
+import { useAbrirNovo } from "@/hooks/use-abrir-novo";
 import { ConfirmDialog, type ConfirmRequest } from "@/features/leads/components/dialog-kit";
 import {
   CloseLeadDialog,
@@ -56,6 +57,7 @@ function KanbanPage() {
   const { filters, set, filtered } = useLeadFilters(leads);
 
   const [formOpen, setFormOpen] = useState(false);
+  useAbrirNovo(() => setFormOpen(true));
   const [closing, setClosing] = useState<{ lead: Lead; resultado: FinalStage } | null>(null);
   const [reopening, setReopening] = useState<{ lead: Lead; etapa: LeadStage } | null>(null);
   const [meeting, setMeeting] = useState<Lead | null>(null);

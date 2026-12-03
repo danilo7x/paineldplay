@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -53,6 +53,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useLeads } from "@/features/leads/api";
 import { ACTIVE_STAGES, STAGE_META, dueState, isFinalStage } from "@/features/leads/model";
+import { useAbrirNovo } from "@/hooks/use-abrir-novo";
+import { AdicionarAgenda } from "@/components/AdicionarAgenda";
 
 type Author = { id: string; nome: string | null; avatar_url: string | null };
 
@@ -64,6 +66,8 @@ export const Route = createFileRoute("/_authenticated/socios")({
 });
 
 function SociosPage() {
+  // ?aba=tarefas abre direto na aba (usado pelo botão + do celular).
+  const { aba } = useSearch({ strict: false }) as { aba?: string };
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -80,7 +84,7 @@ function SociosPage() {
         </div>
       </header>
 
-      <Tabs defaultValue="agenda" className="space-y-4">
+      <Tabs defaultValue={aba ?? "agenda"} className="space-y-4">
         <TabsList className="w-full flex-wrap justify-start gap-1 overflow-x-auto sm:w-auto">
           <TabsTrigger value="agenda" className="gap-1.5">
             <CalendarIcon className="size-4" /> Agenda
@@ -174,6 +178,7 @@ function AgendaSection() {
   const [anchor, setAnchor] = useState(new Date());
   const [editing, setEditing] = useState<PEvent | null>(null);
   const [open, setOpen] = useState(false);
+  useAbrirNovo(() => { setEditing(null); setOpen(true); });
 
   const range = useMemo(() => {
     if (view === "semana") {
@@ -496,6 +501,15 @@ function EventDialog({
               <Trash2 className="size-4" /> Excluir
             </Button>
           )}
+          {event && (
+            <AdicionarAgenda
+              titulo={event.titulo}
+              inicio={event.inicio}
+              fim={event.fim}
+              local={event.local ?? event.link}
+              descricao={event.descricao}
+            />
+          )}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={() => save.mutate()} disabled={!form.titulo || !form.inicio || save.isPending}>
             {save.isPending && <Loader2 className="size-4 animate-spin" />} Salvar
@@ -536,6 +550,7 @@ function TarefasSection() {
   const [filterPrio, setFilterPrio] = useState<"todas" | "baixa" | "media" | "alta">("todas");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<PTask | null>(null);
+  useAbrirNovo(() => { setEditing(null); setOpen(true); });
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ["partner_tasks"],
@@ -802,6 +817,9 @@ function TaskDialog({
           </div>
         </div>
         <DialogFooter className="gap-2 sm:justify-end">
+          {task?.due_date && (
+            <AdicionarAgenda titulo={task.titulo} dia={task.due_date} descricao={task.descricao} />
+          )}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={() => save.mutate()} disabled={!form.titulo || save.isPending}>
             {save.isPending && <Loader2 className="size-4 animate-spin" />} Salvar

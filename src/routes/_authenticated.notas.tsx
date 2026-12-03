@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useAbrirNovo } from "@/hooks/use-abrir-novo";
 
 type Note = {
   id: string;
@@ -51,6 +52,7 @@ function NotasPage() {
     setTitulo("");
     setConteudo("");
   }
+  useAbrirNovo(openNew);
   function openNote(n: Note) {
     setActiveId(n.id);
     setTitulo(n.titulo ?? "");
@@ -139,8 +141,9 @@ function NotasPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-xl border-border bg-card">
-          <CardContent className="p-6">
+        {/* No celular, a nota aberta sobe para cima da lista. */}
+        <Card className={cn("rounded-xl border-border bg-card", activeId && "order-first lg:order-none")}>
+          <CardContent className="p-4 sm:p-6">
             {activeId ? (
               <div className="space-y-4">
                 <Input
