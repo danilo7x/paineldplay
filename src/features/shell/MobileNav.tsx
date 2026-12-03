@@ -93,7 +93,7 @@ export function MobileNav() {
     <>
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden [@media(pointer:fine)]:hidden"
       >
         <div className="mx-auto flex max-w-md items-stretch">
           {tabs.slice(0, 2).map((t) => (

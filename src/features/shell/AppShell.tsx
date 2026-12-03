@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <GlobalSearch />
           </header>
           {/* No celular, espaço embaixo para a barra fixa não cobrir o fim da página. */}
-          <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-8 md:pb-8">
+          <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-8 md:pb-8 [@media(pointer:fine)]:pb-8">
             <div className="mx-auto w-full min-w-0 max-w-7xl">{children}</div>
           </main>
         </div>
