@@ -89,7 +89,7 @@ export const Route = createFileRoute("/_authenticated/projetos/$id")({
 
 function ProjectDetail() {
   const { id } = Route.useParams();
-  const { user, isAdmin } = Route.useRouteContext();
+  const { user, isAdmin, isFinance } = Route.useRouteContext();
   const { aba } = Route.useSearch();
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
@@ -340,6 +340,7 @@ function ProjectDetail() {
         </CardContent>
       </Card>
 
+      {isFinance && (
       <Card className="rounded-xl border-border bg-card">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
@@ -365,6 +366,7 @@ function ProjectDetail() {
           </Button>
         </CardContent>
       </Card>
+      )}
 
       <Tabs defaultValue={aba && ["sucesso", "tecnico", "suporte"].includes(aba) ? aba : "progresso"}>
         <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-full bg-card/60 [&>button]:min-h-10 [&>button]:shrink-0">
@@ -518,11 +520,11 @@ function ProgressTab({
   }
 
   return (
-    <Card className="rounded-xl border-border bg-card/50">
-      <CardContent className="space-y-4 p-6">
+    <Card className="rounded-2xl border-0 bg-transparent shadow-none">
+      <CardContent className="space-y-4 p-0">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
-            Timeline
+          <h2 className="text-base font-bold">
+            {steps.filter((x) => x.status === "concluido").length} de {steps.length} etapas concluídas
           </h2>
           {canEdit && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -548,116 +550,77 @@ function ProgressTab({
             Nenhuma etapa registrada ainda.
           </p>
         ) : (
-          <ol className="relative space-y-4 border-l border-border pl-6">
+          <ol className="space-y-2">
             {steps.map((s, idx) => {
               const meta = STEP_STATUS_META[s.status];
-              const author = s.autor_id ? authorMap.get(s.autor_id) : null;
+              const feito = s.status === "concluido";
+              const resp = s.responsavel_id ? authorMap.get(s.responsavel_id) : null;
+              const info = feito
+                ? "Concluída"
+                : [
+                    s.status === "em_andamento" ? "Em andamento" : null,
+                    s.prazo ? `Prazo ${new Date(`${s.prazo}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}` : null,
+                    resp ? (resp.nome ?? resp.email)?.split(" ")[0] : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || (canEdit ? "Toque no nome para pôr prazo e responsável" : meta.label);
+              const atrasada = !feito && !!s.prazo && diasAte(s.prazo) <= 0;
               return (
-                <li key={s.id} className="relative">
-                  <span
-                    className={`absolute -left-[29px] top-1.5 grid size-4 place-items-center rounded-full ring-2 ring-background ${meta.dot}`}
+                <li key={s.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5">
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => setStatus(s, feito ? "pendente" : "concluido")}
+                      aria-label={feito ? `Reabrir ${s.titulo}` : `Concluir ${s.titulo}`}
+                      className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition ${
+                        feito ? "border-emerald-400 bg-emerald-400 text-background" : "border-[#3a4a6e] hover:border-primary"
+                      }`}
+                    >
+                      {feito && <Check className="size-5" strokeWidth={3} />}
+                    </button>
+                  ) : (
+                    <span className={`grid size-11 shrink-0 place-items-center rounded-full border-2 ${feito ? "border-emerald-400 bg-emerald-400 text-background" : "border-[#3a4a6e]"}`}>
+                      {feito && <Check className="size-5" strokeWidth={3} />}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => setEditing(s)}
+                    className="min-w-0 flex-1 py-1 text-left disabled:cursor-default"
                   >
-                    {s.status === "concluido" && <Check className="size-2.5 text-background" />}
-                  </span>
-                  <div className="flex items-start gap-3 rounded-lg border border-border p-3 sm:p-4">
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => setStatus(s, s.status === "concluido" ? "pendente" : "concluido")}
-                        aria-label={s.status === "concluido" ? `Reabrir ${s.titulo}` : `Concluir ${s.titulo}`}
-                        className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition ${
-                          s.status === "concluido"
-                            ? "border-emerald-400 bg-emerald-400 text-background"
-                            : "border-muted-foreground/40 hover:border-primary"
-                        }`}
-                      >
-                        {s.status === "concluido" && <Check className="size-5" />}
-                      </button>
-                    )}
-                    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        {canEdit ? (
-                          <button
-                            type="button"
-                            onClick={() => setEditing(s)}
-                            className={`text-left text-sm font-medium hover:underline ${s.status === "concluido" ? "text-muted-foreground line-through" : ""}`}
-                          >
-                            {s.titulo}
-                          </button>
-                        ) : (
-                          <p className="text-sm font-medium">{s.titulo}</p>
-                        )}
-                        {s.descricao && (
-                          <p className="mt-1 text-xs text-muted-foreground">{s.descricao}</p>
-                        )}
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                          {/* Quem edita já vê o status no seletor ao lado. */}
-                          {!canEdit && (
-                            <span className={`rounded-full px-2 py-0.5 ${meta.className}`}>
-                              {meta.label}
-                            </span>
-                          )}
-                          {s.prazo && s.status !== "concluido" && (
-                            <span className={diasAte(s.prazo) <= 0 ? "text-amber-400" : undefined}>
-                              Prazo {new Date(`${s.prazo}T12:00:00`).toLocaleDateString("pt-BR")}
-                            </span>
-                          )}
-                          {s.responsavel_id && authorMap.get(s.responsavel_id) && (
-                            <span>com {authorMap.get(s.responsavel_id)?.nome ?? authorMap.get(s.responsavel_id)?.email}</span>
-                          )}
-                          {author && <span>por {author.nome ?? author.email}</span>}
-                          <span>{new Date(s.created_at).toLocaleDateString("pt-BR")}</span>
-                        </div>
-                      </div>
-                      {canEdit && (
-                        <div className="flex items-center gap-1">
-                          <Select
-                            value={s.status}
-                            onValueChange={(v) => setStatus(s, v as ProjectStepStatus)}
-                          >
-                            <SelectTrigger className="h-7 w-[130px] text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {(Object.keys(STEP_STATUS_META) as ProjectStepStatus[]).map((v) => (
-                                <SelectItem key={v} value={v}>
-                                  {STEP_STATUS_META[v].label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-7"
-                            disabled={idx === 0}
-                            onClick={() => move(s, -1)}
-                          >
-                            <ChevronUp className="size-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-7"
-                            disabled={idx === steps.length - 1}
-                            onClick={() => move(s, 1)}
-                          >
-                            <ChevronDown className="size-4" />
-                          </Button>
-                          {s.autor_id === currentUserId && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="size-7 text-muted-foreground hover:text-destructive"
-                              onClick={() => remove(s)}
-                            >
-                              <Trash2 className="size-4" />
-                            </Button>
-                          )}
-                        </div>
+                    <span className={`block text-[15px] font-bold ${feito ? "text-muted-foreground line-through" : ""}`}>{s.titulo}</span>
+                    <span className={`block text-[13px] font-semibold ${feito ? "text-emerald-400" : atrasada ? "text-amber-300" : "text-muted-foreground"}`}>
+                      {info}
+                    </span>
+                  </button>
+                  {canEdit && (
+                    <div className="hidden items-center gap-1 sm:flex">
+                      <Select value={s.status} onValueChange={(v) => setStatus(s, v as ProjectStepStatus)}>
+                        <SelectTrigger className="h-9 w-[140px] text-xs" aria-label="Status da etapa">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Object.keys(STEP_STATUS_META) as ProjectStepStatus[]).map((v) => (
+                            <SelectItem key={v} value={v}>
+                              {STEP_STATUS_META[v].label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button size="icon" variant="ghost" className="size-9" aria-label="Subir etapa" disabled={idx === 0} onClick={() => move(s, -1)}>
+                        <ChevronUp className="size-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="size-9" aria-label="Descer etapa" disabled={idx === steps.length - 1} onClick={() => move(s, 1)}>
+                        <ChevronDown className="size-4" />
+                      </Button>
+                      {s.autor_id === currentUserId && (
+                        <Button size="icon" variant="ghost" className="size-9 text-muted-foreground hover:text-destructive" aria-label="Apagar etapa" onClick={() => remove(s)}>
+                          <Trash2 className="size-4" />
+                        </Button>
                       )}
                     </div>
-                  </div>
+                  )}
                 </li>
               );
             })}

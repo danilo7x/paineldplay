@@ -1,16 +1,18 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  CalendarClock,
+  Bell,
   CalendarPlus,
   Columns3,
+  Contact,
   FolderKanban,
   LayoutDashboard,
   ListTodo,
-  Menu,
+  MoreHorizontal,
   Plus,
   StickyNote,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 
 import {
@@ -30,7 +32,7 @@ import { cn } from "@/lib/utils";
  * completo continua no botão "Menu".
  */
 export function MobileNav() {
-  const { isAdmin, hasCommercial } = AuthRoute.useRouteContext();
+  const { isAdmin, isContador, isFinance, hasCommercial } = AuthRoute.useRouteContext();
   const { setOpenMobile } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
@@ -39,19 +41,34 @@ export function MobileNav() {
   // Ao trocar de tela, fecha o menu lateral do celular (antes ele ficava aberto por cima).
   useEffect(() => setOpenMobile(false), [pathname, setOpenMobile]);
 
-  const tabs = [
-    { label: "Início", to: "/dashboard", icon: LayoutDashboard },
-    hasCommercial
-      ? { label: "Agenda", to: "/leads/agenda", icon: CalendarClock }
-      : isAdmin
-        ? { label: "Agenda", to: "/socios", icon: CalendarClock }
-        : null,
-    hasCommercial
-      ? { label: "Leads", to: "/leads", icon: Columns3 }
-      : { label: "Projetos", to: "/projetos", icon: FolderKanban },
-  ].filter((t) => t !== null);
+  // Mesma barra do protótipo: o que cada cargo mais usa fica a um toque.
+  const inicio = { label: "Início", to: "/dashboard", icon: LayoutDashboard };
+  const clientes = { label: "Clientes", to: "/clientes", icon: Contact };
+  const financeiro = { label: "Financeiro", to: "/faturamento", icon: Wallet };
+  const leads = { label: "Leads", to: "/leads", icon: Columns3 };
+  const projetos = { label: "Projetos", to: "/projetos", icon: FolderKanban };
+  const pendencias = { label: "Pendências", to: "/pendencias", icon: Bell };
+  const tabs = isAdmin
+    ? [inicio, clientes, financeiro]
+    : isContador
+      ? [inicio, financeiro, clientes]
+      : hasCommercial
+        ? [inicio, leads, clientes]
+        : [inicio, projetos, pendencias];
 
   const acoes = [
+    (isAdmin || hasCommercial) && {
+      label: "Cliente",
+      hint: "Cadastrar um cliente novo",
+      icon: Contact,
+      go: () => navigate({ to: "/clientes", search: { novo: 1 } as never }),
+    },
+    isFinance && {
+      label: "Recebimento ou mensalidade",
+      hint: "Registrar no faturamento",
+      icon: Wallet,
+      go: () => navigate({ to: "/faturamento" }),
+    },
     hasCommercial && {
       label: "Nova prospecção",
       hint: "Cadastrar um lead no Kanban",
@@ -85,7 +102,7 @@ export function MobileNav() {
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+      "flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold",
       active ? "text-primary" : "text-muted-foreground",
     );
 
@@ -93,12 +110,12 @@ export function MobileNav() {
     <>
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] md:hidden [@media(pointer:fine)]:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-[#0a0f1c] pb-[env(safe-area-inset-bottom)] md:hidden [@media(pointer:fine)]:hidden"
       >
         <div className="mx-auto flex max-w-md items-stretch">
           {tabs.slice(0, 2).map((t) => (
             <Link key={t.to} to={t.to as never} className={tabClass(isActive(t.to))}>
-              <t.icon className="size-5" />
+              <t.icon className="size-6" />
               <span className="truncate">{t.label}</span>
             </Link>
           ))}
@@ -108,20 +125,20 @@ export function MobileNav() {
             className="flex flex-1 items-center justify-center"
             aria-label="Anotar algo novo"
           >
-            <span className="grid size-11 place-items-center rounded-full bg-primary text-primary-foreground shadow-md">
-              <Plus className="size-6" />
+            <span className="grid size-14 place-items-center rounded-full bg-[#1670e0] text-white shadow-[0_6px_16px_rgba(22,112,224,0.35)]">
+              <Plus className="size-7" />
             </span>
           </button>
           {tabs.slice(2).map((t) => (
             <Link key={t.to} to={t.to as never} className={tabClass(isActive(t.to))}>
-              <t.icon className="size-5" />
+              <t.icon className="size-6" />
               <span className="truncate">{t.label}</span>
             </Link>
           ))}
-          <button type="button" onClick={() => setOpenMobile(true)} className={tabClass(false)}>
-            <Menu className="size-5" />
-            <span>Menu</span>
-          </button>
+          <Link to="/mais" className={tabClass(isActive("/mais"))}>
+            <MoreHorizontal className="size-6" />
+            <span>Mais</span>
+          </Link>
         </div>
       </nav>
 

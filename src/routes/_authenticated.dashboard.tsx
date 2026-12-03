@@ -1,680 +1,355 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "framer-motion";
-import { Card, CardContent } from "@/components/ui/card";
-import { Disclosure } from "@/components/Disclosure";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Activity,
-  AlertTriangle,
-  DollarSign,
-  FolderKanban,
-  Megaphone,
-  PiggyBank,
-  TrendingUp,
-  Users,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { formatDistanceToNow } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { useEffect, useState } from "react";
+import { Bell, ChevronRight, Globe, ListChecks, Megaphone, Wallet } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useProfile } from "@/lib/profile-context";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { lerTudo } from "@/lib/ler-tudo";
 import { cn } from "@/lib/utils";
+import { PROJECT_STATUS_META, type ProjectStatus } from "@/features/projects/status";
+import { FINAL_STAGES, stageLabel } from "@/features/leads/model";
+import { usePendencias, type Pendencia } from "@/features/shell/usePendencias";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  component: DashboardPage,
+  component: Inicio,
 });
 
-const periods = ["1D", "1S", "1M", "6M", "1A"] as const;
-type Period = (typeof periods)[number];
+const brl = (n: number, cents = false) =>
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: cents ? 2 : 0,
+    maximumFractionDigits: cents ? 2 : 0,
+  }).format(n);
 
-const brl = (n: number) => {
-  const abs = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
-    Math.abs(n),
-  );
-  return n < 0 ? `-${abs}` : abs;
-};
-
-const ENTITY_LABEL: Record<string, string> = {
-  membro: "membro",
-  venda: "venda",
-  despesa: "despesa",
-  projeto: "projeto",
-  cliente: "cliente",
-  etapa: "etapa",
-  aviso: "aviso",
-  arquivo: "arquivo",
-  nota: "nota",
-  assinatura: "assinatura",
-  usuario: "usuário",
-  perfil: "perfil",
-};
-
-function friendlyAction(acao: string, entity: string): string {
-  const ent = ENTITY_LABEL[entity] ?? entity;
-  const key = acao.toLowerCase();
-  const [verb, ...rest] = key.split("_");
-  const target = rest.join(" ");
-  // If the action already mentions the entity (e.g. "adicionou_membro"), don't repeat it.
-  if (target && (target === entity || target === ent)) {
-    return `${verb} ${ent}`;
-  }
-  const verbs: Record<string, string> = {
-    criou: "criou",
-    adicionou: "adicionou",
-    atualizou: "atualizou",
-    editou: "editou",
-    removeu: "removeu",
-    excluiu: "excluiu",
-    deletou: "excluiu",
-    ativou: "ativou",
-    desativou: "desativou",
-    pausou: "pausou",
-    encerrou: "encerrou",
-    convidou: "convidou",
-    enviou: "enviou",
-    marcou: "marcou",
-    concluiu: "concluiu",
-  };
-  const v = verbs[verb] ?? verb.replace(/-/g, " ");
-  return target ? `${v} ${target}` : `${v} ${ent}`;
+function iso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function buildChart(sales: { valor: number; data: string; status: string }[], period: Period) {
-  const now = new Date();
-  let months = 6;
-  if (period === "1D" || period === "1S" || period === "1M") months = 3;
-  else if (period === "6M") months = 6;
-  else if (period === "1A") months = 12;
-  const buckets: { d: string; key: string; v: number }[] = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    buckets.push({
-      d: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
-      key: d.toISOString().slice(0, 7),
-      v: 0,
-    });
-  }
-  const map = new Map(buckets.map((b) => [b.key, b] as const));
-  sales
-    .filter((s) => s.status !== "cancelado")
-    .forEach((s) => {
-      const k = s.data.slice(0, 7);
-      const b = map.get(k);
-      if (b) b.v += Number(s.valor);
-    });
-  return buckets;
-}
+type Venda = { id: string; valor: number; data: string; status: string };
+type Proj = { id: string; nome: string; cliente: string | null; status: ProjectStatus; feitas: number; total: number };
+type Lead = { id: string; nome: string; empresa: string | null; etapa: string; data_lembrete: string | null };
+type Metrica = { rotulo: string; valor: string; detalhe: string; cor?: string; to: string };
 
-function DashboardPage() {
-  const { isAdmin, isFinance } = Route.useRouteContext();
+function Inicio() {
+  const { user, isAdmin, isContador, isFinance, hasCommercial } = Route.useRouteContext();
   const { firstName } = useProfile();
-  const [period, setPeriod] = useState<Period>("1M");
+  const { items: pendencias } = usePendencias(user.id, { isAdmin, isContador });
+  const soFinanceiro = isContador && !isAdmin;
+  const comercial = hasCommercial && !isAdmin;
+
   const [loading, setLoading] = useState(true);
-  const [projectStats, setProjectStats] = useState<{ total: number; ativos: number }>({
-    total: 0,
-    ativos: 0,
-  });
-  const [teamCount, setTeamCount] = useState(0);
-  const [sales, setSales] = useState<{ valor: number; data: string; status: string }[]>([]);
-  const [expensesMes, setExpensesMes] = useState(0);
-  const [projectsList, setProjectsList] = useState<
-    { id: string; nome: string; cliente: string | null; status: string; updated_at: string }[]
-  >([]);
-  const [activities, setActivities] = useState<
-    {
-      id: string;
-      acao: string;
-      entity_type: string;
-      entity_name: string | null;
-      created_at: string;
-      actor_id: string | null;
-    }[]
-  >([]);
-  const [actorMap, setActorMap] = useState<Record<string, string>>({});
-  const [recentNotices, setRecentNotices] = useState<
-    { id: string; titulo: string; created_at: string; prioridade: string; critico: boolean }[]
-  >([]);
-  const [showWelcome, setShowWelcome] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return !sessionStorage.getItem("dplay_welcome_seen");
-  });
-
-  // Welcome animation once per session
-  useEffect(() => {
-    if (!showWelcome) return;
-    sessionStorage.setItem("dplay_welcome_seen", "1");
-    const t = setTimeout(() => setShowWelcome(false), 2200);
-    return () => clearTimeout(t);
-  }, [showWelcome]);
+  const [vendas, setVendas] = useState<Venda[]>([]);
+  const [recorrente, setRecorrente] = useState({ total: 0, n: 0 });
+  const [projetos, setProjetos] = useState<Proj[]>([]);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [avisos, setAvisos] = useState<{ id: string; titulo: string; critico: boolean }[]>([]);
 
   useEffect(() => {
-    let alive = true;
+    let vivo = true;
     (async () => {
-      const monthStart = new Date();
-      monthStart.setDate(1);
-      const monthKey = monthStart.toISOString().slice(0, 10);
-      const [projectsRes, salesRes, teamRes, expRes, actRes, notRes] = await Promise.all([
-        supabase
-          .from("projects")
-          .select("id, nome, cliente, status, updated_at")
-          .order("updated_at", { ascending: false }),
-        supabase.from("sales").select("valor, data, status"),
-        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("ativo", true),
+      const hoje = new Date();
+      const inicio6 = iso(new Date(hoje.getFullYear(), hoje.getMonth() - 5, 1));
+      const [vs, subs, ps, ls, av] = await Promise.all([
         isFinance
-          ? supabase.from("expenses").select("valor").gte("data", monthKey)
-          : Promise.resolve({ data: [] as { valor: number }[] } as const),
-        supabase
-          .from("activity_logs")
-          .select("id, acao, entity_type, entity_name, created_at, actor_id")
-          .order("created_at", { ascending: false })
-          .limit(5),
-        supabase
-          .from("notices")
-          .select("id, titulo, created_at, prioridade, critico")
-          .order("created_at", { ascending: false })
-          .limit(4),
+          ? lerTudo<Venda>((de, ate) =>
+              supabase.from("sales").select("id, valor, data, status").gte("data", inicio6).order("id").range(de, ate),
+            ).catch(() => [] as Venda[])
+          : Promise.resolve([] as Venda[]),
+        isFinance
+          ? supabase.from("sale_subscriptions").select("valor_mensal").eq("status", "ativa").range(0, 999)
+          : Promise.resolve({ data: [] as { valor_mensal: number }[] }),
+        soFinanceiro
+          ? Promise.resolve({ data: [] })
+          : supabase
+              .from("projects")
+              .select("id, nome, cliente, status")
+              .in("status", ["em_desenvolvimento", "em_manutencao"])
+              .order("updated_at", { ascending: false })
+              .range(0, 49),
+        hasCommercial
+          ? supabase
+              .from("partner_leads")
+              .select("id, nome, empresa, etapa, data_lembrete")
+              .not("etapa", "in", `(${FINAL_STAGES.join(",")})`)
+              .order("data_lembrete", { ascending: true, nullsFirst: false })
+              .range(0, 199)
+          : Promise.resolve({ data: [] }),
+        supabase.from("notices").select("id, titulo, critico").order("created_at", { ascending: false }).range(0, 2),
       ]);
-      if (!alive) return;
-      const rows = (projectsRes.data ?? []) as {
-        id: string;
-        nome: string;
-        cliente: string | null;
-        status: string;
-        updated_at: string;
-      }[];
-      setProjectStats({
-        total: rows.length,
-        ativos: rows.filter((r) => r.status !== "concluido" && r.status !== "pausado").length,
-      });
-      setProjectsList(rows);
-      setSales((salesRes.data ?? []) as { valor: number; data: string; status: string }[]);
-      setTeamCount(teamRes.count ?? 0);
-      const eList = (expRes.data ?? []) as { valor: number }[];
-      setExpensesMes(eList.reduce((a, e) => a + Number(e.valor), 0));
-      const acts = (actRes.data ?? []) as typeof activities;
-      setActivities(acts);
-      setRecentNotices((notRes.data ?? []) as typeof recentNotices);
-      const actorIds = Array.from(new Set(acts.map((a) => a.actor_id).filter(Boolean) as string[]));
-      if (actorIds.length > 0) {
-        const { data: profs } = await supabase
-          .from("profiles")
-          .select("id, nome, email")
-          .in("id", actorIds);
-        const map: Record<string, string> = {};
-        (profs ?? []).forEach((p) => {
-          map[p.id] = p.nome ?? p.email ?? "Alguém";
-        });
-        if (alive) setActorMap(map);
-      }
+      if (!vivo) return;
+      const lista = (ps.data ?? []) as Omit<Proj, "feitas" | "total">[];
+      const ids = lista.map((p) => p.id);
+      const steps = ids.length
+        ? (((await supabase.from("project_steps").select("project_id, status").in("project_id", ids).range(0, 1999)).data ?? []) as {
+            project_id: string;
+            status: string;
+          }[])
+        : [];
+      if (!vivo) return;
+      setVendas(vs);
+      const sb = (subs.data ?? []) as { valor_mensal: number }[];
+      setRecorrente({ total: sb.reduce((a, s) => a + Number(s.valor_mensal), 0), n: sb.length });
+      setProjetos(
+        lista.map((p) => {
+          const meus = steps.filter((s) => s.project_id === p.id);
+          return { ...p, total: meus.length, feitas: meus.filter((s) => s.status === "concluido").length };
+        }),
+      );
+      setLeads((ls.data ?? []) as Lead[]);
+      setAvisos((av.data ?? []) as { id: string; titulo: string; critico: boolean }[]);
       setLoading(false);
     })();
     return () => {
-      alive = false;
+      vivo = false;
     };
-  }, [isFinance]);
+  }, [isFinance, soFinanceiro, hasCommercial]);
 
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthKey = monthStart.toISOString().slice(0, 10);
-  const salesMes = sales.filter((s) => s.data >= monthKey && s.status !== "cancelado");
-  const receitaMes = salesMes.reduce((a, s) => a + Number(s.valor), 0);
-  const lucroMes = receitaMes - expensesMes;
+  const hoje = new Date();
+  const hojeIso = iso(hoje);
+  const mesIso = hojeIso.slice(0, 7);
+  const doMes = vendas.filter((v) => v.data.startsWith(mesIso) && v.status !== "cancelado");
+  const recebido = doMes.filter((v) => v.status === "pago").reduce((a, v) => a + Number(v.valor), 0);
+  const previsto = doMes.reduce((a, v) => a + Number(v.valor), 0);
+  const atrasadas = vendas.filter((v) => v.status === "pendente" && v.data < hojeIso);
+  const atrasado = atrasadas.reduce((a, v) => a + Number(v.valor), 0);
+  const aReceber = doMes.filter((v) => v.status === "pendente" && v.data >= hojeIso).reduce((a, v) => a + Number(v.valor), 0);
 
-  const baseKpis = [
-    {
-      key: "receita",
-      label: isFinance ? "Receita do mês" : "Sua receita no mês",
-      value: brl(receitaMes),
-      icon: DollarSign,
-      hint: salesMes.length === 0 ? "Nenhuma venda" : `${salesMes.length} vendas no mês`,
-    },
-    {
-      key: "projetos",
-      label: "Projetos ativos",
-      value: String(projectStats.ativos),
-      icon: FolderKanban,
-      hint: projectStats.total === 0 ? "Nenhum cadastrado" : `${projectStats.total} no total`,
-    },
-    {
-      key: "vendas",
-      label: "Vendas no mês",
-      value: String(salesMes.length),
-      icon: TrendingUp,
-      hint: salesMes.length === 0 ? "Aguardando registros" : "Contando pagas e pendentes",
-    },
-    {
-      key: "equipe",
-      label: "Equipe",
-      value: String(teamCount || 1),
-      icon: Users,
-      hint: "Ativos no CRM",
-    },
-  ];
-  const kpis = isFinance
+  const meses = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() - 5 + i, 1);
+    const k = iso(d).slice(0, 7);
+    return {
+      mes: d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""),
+      v: vendas.filter((v) => v.data.startsWith(k) && v.status === "pago").reduce((a, v) => a + Number(v.valor), 0),
+      atual: i === 5,
+    };
+  });
+  const maxMes = Math.max(1, ...meses.map((m) => m.v));
+
+  const emCadencia = leads.filter((l) => l.etapa === "cadencia").length;
+  const reunioes = leads.filter((l) => l.etapa === "reuniao").length;
+  const lembretesHoje = leads.filter((l) => l.data_lembrete && l.data_lembrete.slice(0, 10) <= hojeIso);
+  const etapasComigo = pendencias.filter((p) => p.tipo === "etapa").length;
+
+  const metricas: Metrica[] = soFinanceiro
     ? [
-        baseKpis[0],
-        {
-          key: "lucro",
-          label: "Lucro do mês",
-          value: brl(lucroMes),
-          icon: PiggyBank,
-          hint:
-            receitaMes === 0
-              ? "Sem receita ainda"
-              : `${((lucroMes / receitaMes) * 100).toFixed(1)}% de margem`,
-          accent: lucroMes < 0 ? "text-rose-300" : undefined,
-        },
-        baseKpis[1],
-        baseKpis[2],
-        baseKpis[3],
+        { rotulo: "A receber", valor: brl(aReceber), detalhe: "ainda neste mês", cor: "text-amber-300", to: "/faturamento" },
+        { rotulo: "Atrasado", valor: brl(atrasado), detalhe: atrasadas.length ? `${atrasadas.length} cobrança(s)` : "tudo em dia", cor: atrasado ? "text-rose-300" : "text-emerald-300", to: "/pendencias" },
+        { rotulo: "Recorrente", valor: brl(recorrente.total), detalhe: `${recorrente.n} mensalidades ativas`, to: "/faturamento" },
+        { rotulo: "Previsto no mês", valor: brl(previsto), detalhe: `${doMes.length} lançamentos`, to: "/financeiro" },
       ]
-    : baseKpis;
+    : isAdmin
+      ? [
+          { rotulo: "Receita recorrente", valor: brl(recorrente.total), detalhe: `por mês, ${recorrente.n} clientes`, to: "/faturamento" },
+          { rotulo: "Projetos ativos", valor: String(projetos.length), detalhe: "em andamento e manutenção", to: "/projetos" },
+          { rotulo: "Leads no funil", valor: String(leads.length), detalhe: `${emCadencia} em cadência`, to: "/leads" },
+          { rotulo: "Atrasado", valor: brl(atrasado), detalhe: atrasadas.length ? `${atrasadas.length} cobrança(s)` : "tudo em dia", cor: atrasado ? "text-rose-300" : "text-emerald-300", to: "/pendencias" },
+        ]
+      : comercial
+        ? [
+            { rotulo: "Meus leads", valor: String(leads.length), detalhe: "no funil", to: "/leads" },
+            { rotulo: "Em cadência", valor: String(emCadencia), detalhe: "mensagens em andamento", cor: "text-amber-300", to: "/leads/cadencia" },
+            { rotulo: "Reuniões", valor: String(reunioes), detalhe: "de diagnóstico", to: "/leads/agenda" },
+            { rotulo: "Para hoje", valor: String(lembretesHoje.length), detalhe: "contatos e lembretes", cor: lembretesHoje.length ? "text-amber-300" : undefined, to: "/leads/agenda" },
+          ]
+        : [
+            { rotulo: "Meus projetos", valor: String(projetos.length), detalhe: "ativos", to: "/projetos" },
+            { rotulo: "Etapas comigo", valor: String(etapasComigo), detalhe: "com prazo até 3 dias", cor: etapasComigo ? "text-amber-300" : undefined, to: "/pendencias" },
+            { rotulo: "Avisos", valor: String(avisos.length), detalhe: "recentes", to: "/avisos" },
+            { rotulo: "Pendências", valor: String(pendencias.length), detalhe: "hoje e próximos dias", to: "/pendencias" },
+          ];
 
-  const chartData = useMemo(() => buildChart(sales, period), [sales, period]);
-
-  const attentionProjects = useMemo(
-    () =>
-      projectsList
-        .filter((p) => p.status === "em_manutencao" || p.status === "pausado")
-        .slice(0, 5),
-    [projectsList],
-  );
+  const hojePend = pendencias.filter((p) => p.dias <= 0).length;
+  const proxPend = pendencias.length - hojePend;
+  const dataLonga = hoje.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const dataTxt = dataLonga.charAt(0).toUpperCase() + dataLonga.slice(1);
 
   return (
-    <>
-      <AnimatePresence>
-        {showWelcome && (
-          <motion.div
-            key="welcome"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="pointer-events-none fixed inset-0 z-40 grid place-items-center bg-background/70"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="text-center"
-            >
-              <p className="text-xs text-primary/80">DPlay Solutions</p>
-              <h1 className="mt-3 bg-gradient-to-br from-white via-white to-primary bg-clip-text px-6 text-4xl font-semibold tracking-tight text-transparent sm:text-5xl md:text-6xl">
-                Bem-vindo, {firstName}
-              </h1>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header>
+        <p className="text-sm font-semibold text-muted-foreground">{dataTxt}</p>
+        <h1 className="mt-1 text-3xl font-semibold md:text-4xl">Olá, {firstName}</h1>
+      </header>
 
-      <motion.div
-        className="space-y-8"
-        initial="hidden"
-        animate="show"
-        variants={{
-          hidden: {},
-          show: { transition: { staggerChildren: 0.06, delayChildren: showWelcome ? 0.6 : 0 } },
-        }}
-      >
-        <motion.header
-          variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-          className="flex flex-col gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+      {pendencias.length > 0 && (
+        <Link
+          to="/pendencias"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-amber-200 transition hover:bg-amber-500/15"
         >
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">Olá, {firstName}</h1>
-            <p className="mt-1 text-sm text-muted-foreground first-letter:uppercase">
-              {new Date().toLocaleDateString("pt-BR", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-            </p>
-          </div>
-        </motion.header>
+          <Bell className="size-5 shrink-0" />
+          <span className="flex-1 text-[15px] font-bold">
+            {hojePend > 0 ? `${hojePend} ${hojePend === 1 ? "pendência" : "pendências"} para hoje` : "Nada atrasado hoje"}
+            {proxPend > 0 && ` e ${proxPend} nos próximos dias`}
+          </span>
+          <ChevronRight className="size-5 shrink-0" />
+        </Link>
+      )}
 
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-          className={cn(
-            "grid grid-cols-2 gap-3 sm:gap-4",
-            isFinance ? "xl:grid-cols-5" : "xl:grid-cols-4",
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-6">
+          {isFinance && (
+            <Link to="/faturamento" className="block rounded-3xl border border-border bg-card p-5 transition hover:border-primary/40 md:p-6">
+              <p className="text-sm font-semibold text-muted-foreground">
+                Faturamento de {hoje.toLocaleDateString("pt-BR", { month: "long" })}
+              </p>
+              {loading ? (
+                <Skeleton className="mt-2 h-10 w-48" />
+              ) : (
+                <p className="mt-1 font-heading text-4xl font-bold tracking-tight">{brl(recebido, true)}</p>
+              )}
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${previsto ? Math.min(100, (recebido / previsto) * 100) : 0}%` }} />
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">recebido de {brl(previsto, true)} previstos</p>
+              <div className="mt-4 flex h-28 items-end gap-2.5" role="img" aria-label="Recebido nos últimos seis meses">
+                {meses.map((m) => (
+                  <div key={m.mes} className="flex flex-1 flex-col items-center gap-1.5">
+                    <div
+                      className={cn("w-full rounded-t-md rounded-b-sm", m.atual ? "bg-primary" : "bg-[#2a3858]")}
+                      style={{ height: `${Math.max(6, Math.round((m.v / maxMes) * 84))}px` }}
+                      title={brl(m.v)}
+                    />
+                    <span className="text-xs font-semibold capitalize text-muted-foreground">{m.mes}</span>
+                  </div>
+                ))}
+              </div>
+            </Link>
           )}
-        >
-          {loading
-            ? Array.from({ length: isFinance ? 5 : 4 }).map((_, i) => (
-                <Card key={i} className="rounded-xl border-border bg-card/40">
-                  <CardContent className="p-6">
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className="mt-4 h-8 w-32" />
-                    <Skeleton className="mt-4 h-3 w-20" />
-                  </CardContent>
-                </Card>
-              ))
-            : kpis.map((k) => (
-                <Card
-                  key={k.key}
-                  className="rounded-xl border-border bg-card transition hover:border-primary/40"
-                >
-                  <CardContent className="p-4 sm:p-6">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                        {k.label}
-                      </p>
-                      <div className="shrink-0 text-muted-foreground/60">
-                        <k.icon className="size-4" />
-                      </div>
-                    </div>
-                    <p
-                      className={cn(
-                        "mt-2 w-full truncate whitespace-nowrap text-lg font-semibold tracking-tight tabular-nums sm:text-2xl",
-                        (k as { accent?: string }).accent,
-                      )}
-                    >
-                      {k.value}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{k.hint}</p>
-                  </CardContent>
-                </Card>
-              ))}
-        </motion.div>
 
-        <motion.div variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}>
-          <Card className="rounded-xl border-border bg-card">
-            <CardContent className="p-6 sm:p-8">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-                    Evolução do faturamento
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Vendas agregadas por mês, respeitando seu nível de acesso.
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 rounded-full border border-border bg-card/60 p-1">
-                  {periods.map((p) => (
-                    <button
-                      key={p}
-                      onClick={() => setPeriod(p)}
-                      className={cn(
-                        "rounded-full px-3 py-1 text-xs font-medium transition",
-                        period === p
-                          ? "bg-primary text-primary-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {metricas.map((m) => (
+              <Link
+                key={m.rotulo}
+                to={m.to as never}
+                className="flex min-h-28 flex-col justify-between gap-1 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40"
+              >
+                <span className="text-[13px] font-bold text-muted-foreground">{m.rotulo}</span>
+                {loading ? <Skeleton className="h-7 w-20" /> : <span className={cn("font-heading text-2xl font-bold", m.cor)}>{m.valor}</span>}
+                <span className="text-xs text-muted-foreground">{m.detalhe}</span>
+              </Link>
+            ))}
+          </div>
 
-              <div className="mt-6 h-72 w-full">
-                {loading ? (
-                  <Skeleton className="h-full w-full rounded-xl" />
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#057EF3" stopOpacity={0.45} />
-                          <stop offset="100%" stopColor="#057EF3" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
-                      <XAxis
-                        dataKey="d"
-                        stroke="rgba(255,255,255,0.35)"
-                        tickLine={false}
-                        axisLine={false}
-                        fontSize={11}
-                      />
-                      <YAxis
-                        stroke="rgba(255,255,255,0.35)"
-                        tickLine={false}
-                        axisLine={false}
-                        fontSize={11}
-                        width={56}
-                        tickFormatter={(v: number) =>
-                          v >= 1000 ? `R$ ${(v / 1000).toLocaleString("pt-BR")} mil` : `R$ ${v}`
-                        }
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "rgba(11,15,26,0.95)",
-                          border: "1px solid rgba(255,255,255,0.08)",
-                          borderRadius: 12,
-                          fontSize: 12,
-                          color: "#fff",
-                        }}
-                        labelStyle={{ color: "rgba(255,255,255,0.7)" }}
-                        itemStyle={{ color: "#fff" }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="v"
-                        stroke="#31B7FF"
-                        strokeWidth={2}
-                        fill="url(#fillBlue)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
-          className="grid gap-4 lg:grid-cols-2"
-        >
-          {/* Avisos recentes */}
-          <Card className="rounded-xl border-border bg-card">
-            <CardContent className="space-y-4 p-6">
+          {!soFinanceiro && (
+            <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center text-muted-foreground">
-                    <Megaphone className="size-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-semibold tracking-tight">Avisos recentes</h3>
-                  </div>
-                </div>
-                <Link to="/avisos" className="text-[11px] text-primary transition hover:underline">
+                <h2 className="text-lg font-bold">{comercial ? "Próximos contatos" : "Projetos em andamento"}</h2>
+                <Link to={comercial ? "/leads" : "/projetos"} className="text-sm font-semibold text-primary hover:underline">
                   Ver todos
                 </Link>
               </div>
               {loading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : recentNotices.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  Nenhum aviso publicado.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {recentNotices.map((n) => {
-                    const dot =
-                      n.prioridade === "urgente"
-                        ? "bg-rose-400"
-                        : n.prioridade === "alerta"
-                          ? "bg-amber-400"
-                          : "bg-sky-400";
-                    return (
-                      <li key={n.id}>
-                        <Link
-                          to="/avisos"
-                          className="flex items-start gap-2 rounded-lg border border-border bg-card/40 px-3 py-2 text-xs transition hover:border-primary/40"
-                        >
-                          <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${dot}`} />
-                          <div className="min-w-0 flex-1">
-                            <p className="flex items-center gap-1.5">
-                              <span className="line-clamp-1 font-medium">{n.titulo}</span>
-                              {n.critico && (
-                                <span className="rounded-full bg-rose-500/15 px-1.5 py-[1px] text-xs font-semibold text-rose-300">
-                                  crítico
-                                </span>
-                              )}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                              {formatDistanceToNow(new Date(n.created_at), {
-                                addSuffix: true,
-                                locale: ptBR,
-                              })}
-                            </p>
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Projetos em atenção */}
-          <Card className="rounded-xl border-border bg-card">
-            <CardContent className="space-y-4 p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center text-amber-300">
-                    <AlertTriangle className="size-4" />
-                  </span>
-                  <div>
-                    <h3 className="text-sm font-semibold tracking-tight">Projetos em atenção</h3>
-                  </div>
-                </div>
-                <Link
-                  to="/projetos"
-                  className="text-[11px] text-primary transition hover:underline"
-                >
-                  Ver todos
-                </Link>
-              </div>
-              {loading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : attentionProjects.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  Nenhum projeto pausado ou em manutenção.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {attentionProjects.map((p) => {
-                    const label = p.status === "em_manutencao" ? "Manutenção" : "Pausado";
-                    const tone =
-                      p.status === "em_manutencao"
-                        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                        : "border-slate-500/40 bg-slate-500/10 text-slate-300";
-                    return (
-                      <li key={p.id}>
-                        <Link
-                          to="/projetos/$id"
-                          params={{ id: p.id }}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card/40 px-3 py-2 text-xs transition hover:border-primary/40"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{p.nome}</p>
-                            {p.cliente && (
-                              <p className="truncate text-[10px] text-muted-foreground">
-                                {p.cliente}
-                              </p>
-                            )}
-                          </div>
-                          <span
-                            className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] ${tone}`}
-                          >
-                            {label}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Atividade completa fica a um clique; o resto da tela mostra só o que pede ação. */}
-        <motion.div variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}>
-          <Disclosure label="Ver últimas atividades" labelOpen="Esconder últimas atividades">
-            {/* Últimas atividades */}
-            <Card className="min-w-0 rounded-xl border-border bg-card">
-              <CardContent className="space-y-4 p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="grid size-8 place-items-center text-muted-foreground">
-                      <Activity className="size-4" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold tracking-tight">Últimas atividades</h3>
-                    </div>
-                  </div>
-                </div>
-                {loading ? (
-                  <div className="space-y-3">
-                    {Array.from({ length: 4 }).map((_, i) => (
-                      <Skeleton key={i} className="h-10 w-full rounded-lg" />
-                    ))}
-                  </div>
-                ) : activities.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">
-                    {isAdmin
-                      ? "Nenhuma atividade ainda."
-                      : "Nada por aqui — suas ações aparecerão aqui."}
-                  </p>
+                <Skeleton className="h-20 w-full rounded-2xl" />
+              ) : comercial ? (
+                leads.length === 0 ? (
+                  <Vazio texto="Nenhum lead aberto." />
                 ) : (
-                  <ul className="min-w-0 space-y-3">
-                    {activities.map((a) => (
-                      <li key={a.id} className="flex min-w-0 items-start gap-3 text-xs">
-                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate">
-                            <span className="font-medium text-foreground">
-                              {a.actor_id ? (actorMap[a.actor_id] ?? "Alguém") : "Sistema"}
-                            </span>{" "}
-                            <span className="text-muted-foreground">
-                              {friendlyAction(a.acao, a.entity_type)}
-                            </span>
-                            {a.entity_name ? (
-                              <>
-                                {" "}
-                                <span className="text-foreground/80">{a.entity_name}</span>
-                              </>
-                            ) : null}
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {leads.slice(0, 6).map((l) => {
+                      const atras = l.data_lembrete && l.data_lembrete.slice(0, 10) <= hojeIso;
+                      return (
+                        <Link key={l.id} to="/leads/$id" params={{ id: l.id }} className="rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40">
+                          <p className="truncate text-base font-bold">
+                            {l.nome}
+                            {l.empresa && <span className="font-semibold text-muted-foreground"> · {l.empresa}</span>}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
-                            {formatDistanceToNow(new Date(a.created_at), {
-                              addSuffix: true,
-                              locale: ptBR,
-                            })}
+                          <p className={cn("mt-1 text-sm font-semibold", atras ? "text-amber-300" : "text-muted-foreground")}>
+                            {stageLabel(l.etapa)}
+                            {l.data_lembrete && ` · ${new Date(l.data_lembrete.length === 10 ? `${l.data_lembrete}T12:00:00` : l.data_lembrete).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`}
                           </p>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )
+              ) : projetos.length === 0 ? (
+                <Vazio texto="Nenhum projeto em andamento." />
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {projetos.slice(0, 6).map((p) => {
+                    const pct = p.total ? Math.round((p.feitas / p.total) * 100) : 0;
+                    return (
+                      <Link key={p.id} to="/projetos/$id" params={{ id: p.id }} className="space-y-2.5 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="truncate text-base font-bold">{p.nome}</span>
+                          <span className="shrink-0 text-sm font-bold text-primary">{pct}%</span>
                         </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          </Disclosure>
-        </motion.div>
-      </motion.div>
-    </>
+                        <div className="h-2 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                          <span className="truncate">{p.cliente ?? "Sem cliente"}</span>
+                          <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", PROJECT_STATUS_META[p.status].className)}>
+                            {PROJECT_STATUS_META[p.status].label}
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">Pendências</h2>
+              <Link to="/pendencias" className="text-sm font-semibold text-primary hover:underline">
+                Resolver
+              </Link>
+            </div>
+            {pendencias.length === 0 ? (
+              <Vazio texto="Tudo em dia." />
+            ) : (
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                {pendencias.slice(0, 6).map((p) => (
+                  <PendenciaLinha key={p.id} p={p} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {avisos.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold">Avisos</h2>
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+                {avisos.map((a) => (
+                  <Link key={a.id} to="/avisos" className="flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-accent/50">
+                    <Megaphone className={cn("size-4 shrink-0", a.critico ? "text-rose-300" : "text-primary")} />
+                    <span className="line-clamp-2 text-sm font-semibold">{a.titulo}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
   );
+}
+
+const ICONES = { mensalidade: Wallet, dominio: Globe, etapa: ListChecks } as const;
+
+function PendenciaLinha({ p }: { p: Pendencia }) {
+  const Icon = ICONES[p.tipo];
+  return (
+    <Link to={p.link as never} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-accent/50">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-primary">
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-bold">{p.titulo}</span>
+        <span className={cn("block truncate text-xs font-semibold", p.atrasada ? "text-rose-300" : p.dias <= 1 ? "text-amber-300" : "text-muted-foreground")}>
+          {p.sub}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function Vazio({ texto }: { texto: string }) {
+  return <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{texto}</p>;
 }

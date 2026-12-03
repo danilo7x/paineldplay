@@ -60,7 +60,7 @@ function iconFor(tipo: string) {
 
 export function HeaderActions() {
   const { user, isAdmin, isContador } = AuthRoute.useRouteContext();
-  const pendencias = usePendencias(user.id, { isAdmin, isContador });
+  const { items: pendencias } = usePendencias(user.id, { isAdmin, isContador });
   const { profile, firstName, initials } = useProfile();
   const navigate = useNavigate();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -163,9 +163,18 @@ export function HeaderActions() {
           <DropdownMenuSeparator />
           {pendencias.length > 0 && (
             <>
-              <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Pendências
-              </p>
+              <div className="flex items-center justify-between px-3 pt-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pendências
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate({ to: "/pendencias" })}
+                  className="rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary/25"
+                >
+                  Resolver
+                </button>
+              </div>
               <div className="max-h-72 overflow-y-auto">
                 {pendencias.map((p) => (
                   <button
