@@ -20,6 +20,7 @@ import {
   MessageSquareText,
   HeartHandshake,
   ChevronRight,
+  Bell,
 } from "lucide-react";
 import {
   Sidebar,
@@ -38,7 +39,7 @@ import { Route as AuthRoute } from "@/routes/_authenticated";
 import logo from "@/assets/dplay-logo-transparent.png.asset.json";
 import { cn } from "@/lib/utils";
 
-type Item = {
+export type Item = {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -50,8 +51,9 @@ type Item = {
 };
 
 /** Menu principal: o dia a dia de todo mundo. */
-const workspace: Item[] = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+export const workspace: Item[] = [
+  { title: "Início", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Pendências", url: "/pendencias", icon: Bell },
   { title: "Projetos", url: "/projetos", icon: FolderKanban },
   { title: "Sucesso do Cliente", url: "/sucesso", icon: HeartHandshake },
   { title: "Clientes", url: "/clientes", icon: Contact },
@@ -59,7 +61,7 @@ const workspace: Item[] = [
   { title: "Analytics", url: "/analytics", icon: LineChart },
 ];
 
-const comercial: Item[] = [
+export const comercial: Item[] = [
   {
     title: "Kanban de leads",
     url: "/leads",
@@ -82,14 +84,14 @@ const comercial: Item[] = [
   },
 ];
 
-const gestao: Item[] = [
+export const gestao: Item[] = [
   { title: "Financeiro", url: "/financeiro", icon: Banknote, financeOnly: true },
   { title: "Equipe", url: "/equipe", icon: Users, adminOnly: true },
   { title: "Central dos Sócios", url: "/socios", icon: Handshake, adminOnly: true },
 ];
 
 /** Comunicação interna. Perfil, arquivos, notas e atividade ficam no menu do avatar (topo). */
-const geral: Item[] = [
+export const geral: Item[] = [
   { title: "Avisos", url: "/avisos", icon: Megaphone },
   { title: "Rani", url: "/rani", icon: Sparkles },
 ];
@@ -164,7 +166,7 @@ export function AppSidebar() {
               asChild
               isActive={active}
               tooltip={item.title}
-              className="h-9 text-[13px] text-sidebar-foreground/80 hover:text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground"
+              className="h-10 text-sm text-sidebar-foreground/80 hover:text-sidebar-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground"
             >
               <Link to={item.url as never}>
                 <item.icon className={cn("size-4", active ? "text-primary" : "opacity-70")} />

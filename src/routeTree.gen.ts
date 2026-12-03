@@ -19,7 +19,9 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated.equipe'
 import { Route as AuthenticatedFaturamentoRouteImport } from './routes/_authenticated.faturamento'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated.financeiro'
+import { Route as AuthenticatedMaisRouteImport } from './routes/_authenticated.mais'
 import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated.notas'
+import { Route as AuthenticatedPendenciasRouteImport } from './routes/_authenticated.pendencias'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated.perfil'
 import { Route as AuthenticatedRaniRouteImport } from './routes/_authenticated.rani'
 import { Route as AuthenticatedSociosRouteImport } from './routes/_authenticated.socios'
@@ -93,9 +95,19 @@ const AuthenticatedFinanceiroRoute = AuthenticatedFinanceiroRouteImport.update({
   path: '/financeiro',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedMaisRoute = AuthenticatedMaisRouteImport.update({
+  id: '/mais',
+  path: '/mais',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedNotasRoute = AuthenticatedNotasRouteImport.update({
   id: '/notas',
   path: '/notas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPendenciasRoute = AuthenticatedPendenciasRouteImport.update({
+  id: '/pendencias',
+  path: '/pendencias',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
@@ -228,7 +240,9 @@ export interface FileRoutesByFullPath {
   '/equipe': typeof AuthenticatedEquipeRoute
   '/faturamento': typeof AuthenticatedFaturamentoRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/mais': typeof AuthenticatedMaisRoute
   '/notas': typeof AuthenticatedNotasRoute
+  '/pendencias': typeof AuthenticatedPendenciasRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/rani': typeof AuthenticatedRaniRouteWithChildren
   '/socios': typeof AuthenticatedSociosRoute
@@ -262,7 +276,9 @@ export interface FileRoutesByTo {
   '/equipe': typeof AuthenticatedEquipeRoute
   '/faturamento': typeof AuthenticatedFaturamentoRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/mais': typeof AuthenticatedMaisRoute
   '/notas': typeof AuthenticatedNotasRoute
+  '/pendencias': typeof AuthenticatedPendenciasRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/socios': typeof AuthenticatedSociosRoute
   '/sucesso': typeof AuthenticatedSucessoRoute
@@ -297,7 +313,9 @@ export interface FileRoutesById {
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
   '/_authenticated/faturamento': typeof AuthenticatedFaturamentoRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
+  '/_authenticated/mais': typeof AuthenticatedMaisRoute
   '/_authenticated/notas': typeof AuthenticatedNotasRoute
+  '/_authenticated/pendencias': typeof AuthenticatedPendenciasRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/rani': typeof AuthenticatedRaniRouteWithChildren
   '/_authenticated/socios': typeof AuthenticatedSociosRoute
@@ -333,7 +351,9 @@ export interface FileRouteTypes {
     | '/equipe'
     | '/faturamento'
     | '/financeiro'
+    | '/mais'
     | '/notas'
+    | '/pendencias'
     | '/perfil'
     | '/rani'
     | '/socios'
@@ -367,7 +387,9 @@ export interface FileRouteTypes {
     | '/equipe'
     | '/faturamento'
     | '/financeiro'
+    | '/mais'
     | '/notas'
+    | '/pendencias'
     | '/perfil'
     | '/socios'
     | '/sucesso'
@@ -401,7 +423,9 @@ export interface FileRouteTypes {
     | '/_authenticated/equipe'
     | '/_authenticated/faturamento'
     | '/_authenticated/financeiro'
+    | '/_authenticated/mais'
     | '/_authenticated/notas'
+    | '/_authenticated/pendencias'
     | '/_authenticated/perfil'
     | '/_authenticated/rani'
     | '/_authenticated/socios'
@@ -505,11 +529,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinanceiroRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/mais': {
+      id: '/_authenticated/mais'
+      path: '/mais'
+      fullPath: '/mais'
+      preLoaderRoute: typeof AuthenticatedMaisRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/notas': {
       id: '/_authenticated/notas'
       path: '/notas'
       fullPath: '/notas'
       preLoaderRoute: typeof AuthenticatedNotasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pendencias': {
+      id: '/_authenticated/pendencias'
+      path: '/pendencias'
+      fullPath: '/pendencias'
+      preLoaderRoute: typeof AuthenticatedPendenciasRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/perfil': {
@@ -691,7 +729,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
   AuthenticatedFaturamentoRoute: typeof AuthenticatedFaturamentoRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
+  AuthenticatedMaisRoute: typeof AuthenticatedMaisRoute
   AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
+  AuthenticatedPendenciasRoute: typeof AuthenticatedPendenciasRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRaniRoute: typeof AuthenticatedRaniRouteWithChildren
   AuthenticatedSociosRoute: typeof AuthenticatedSociosRoute
@@ -721,7 +761,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
   AuthenticatedFaturamentoRoute: AuthenticatedFaturamentoRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
+  AuthenticatedMaisRoute: AuthenticatedMaisRoute,
   AuthenticatedNotasRoute: AuthenticatedNotasRoute,
+  AuthenticatedPendenciasRoute: AuthenticatedPendenciasRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRaniRoute: AuthenticatedRaniRouteWithChildren,
   AuthenticatedSociosRoute: AuthenticatedSociosRoute,

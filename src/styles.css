@@ -37,6 +37,11 @@
 @theme inline {
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-heading: "Sora", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  /* Textos pequenos um pouco maiores que o padrão do Tailwind: o CRM usa muito text-xs e text-sm. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.15rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -83,34 +88,34 @@
 .dark {
   /* DPlay CRM — tema único escuro, neutro e com bom contraste.
      O app usa <html class="dark">, então os dois seletores precisam ser iguais. */
-  --radius: 0.625rem;
+  --radius: 1rem;
 
   /* Fundo grafite com leve tom azulado; cards um degrau acima. */
-  --background: oklch(0.155 0.008 260);
-  --foreground: oklch(0.96 0.004 260);
-  --card: oklch(0.19 0.01 260);
-  --card-foreground: oklch(0.96 0.004 260);
-  --popover: oklch(0.205 0.01 260);
-  --popover-foreground: oklch(0.96 0.004 260);
+  --background: #070b14;
+  --foreground: #eef2fa;
+  --card: #0f1626;
+  --card-foreground: #eef2fa;
+  --popover: #111a2d;
+  --popover-foreground: #eef2fa;
 
   /* Azul DPlay #057EF3 */
-  --primary: oklch(0.62 0.19 250);
+  --primary: #2f8cff;
   --primary-foreground: oklch(0.99 0 0);
 
-  --secondary: oklch(0.24 0.01 260);
-  --secondary-foreground: oklch(0.96 0.004 260);
-  --muted: oklch(0.235 0.01 260);
+  --secondary: #16203a;
+  --secondary-foreground: #eef2fa;
+  --muted: #16203a;
   /* Texto secundário mais claro que antes, para facilitar a leitura. */
-  --muted-foreground: oklch(0.73 0.01 260);
-  --accent: oklch(0.255 0.012 260);
+  --muted-foreground: #9aa6bd;
+  --accent: #16203a;
   --accent-foreground: oklch(0.98 0.003 260);
 
   --destructive: oklch(0.64 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
 
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.19 250);
+  --border: #1e2a44;
+  --input: #2a3858;
+  --ring: #2f8cff;
 
   --chart-1: oklch(0.62 0.19 250);
   --chart-2: oklch(0.74 0.13 230);
@@ -118,14 +123,14 @@
   --chart-4: oklch(0.72 0.16 155);
   --chart-5: oklch(0.66 0.2 25);
 
-  --sidebar: oklch(0.14 0.008 260);
-  --sidebar-foreground: oklch(0.86 0.006 260);
-  --sidebar-primary: oklch(0.62 0.19 250);
+  --sidebar: #0a0f1c;
+  --sidebar-foreground: #c4cde0;
+  --sidebar-primary: #2f8cff;
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.215 0.01 260);
+  --sidebar-accent: #16203a;
   --sidebar-accent-foreground: oklch(0.98 0.003 260);
-  --sidebar-border: oklch(1 0 0 / 6%);
-  --sidebar-ring: oklch(0.62 0.19 250);
+  --sidebar-border: #1a2540;
+  --sidebar-ring: #2f8cff;
 
   /* Extras DPlay */
   --blue-primary: #057ef3;
@@ -146,16 +151,16 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  h1,
-  h2,
-  h3 {
+  /* Sora só nos títulos grandes; em tamanhos pequenos ela fica larga demais. */
+  h1 {
     font-family: var(--font-heading);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   /* Números alinhados em tabelas e indicadores. */
