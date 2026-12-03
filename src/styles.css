@@ -157,6 +157,11 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Item de grid não estica além da tela por causa de um texto longo (nomes grandes no celular). */
+  .grid > * {
+    min-width: 0;
+  }
+
   /* Sora só nos títulos grandes; em tamanhos pequenos ela fica larga demais. */
   h1 {
     font-family: var(--font-heading);
