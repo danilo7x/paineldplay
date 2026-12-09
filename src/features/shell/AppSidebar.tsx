@@ -21,6 +21,7 @@ import {
   HeartHandshake,
   ChevronRight,
   Bell,
+  FileText,
 } from "lucide-react";
 import {
   Sidebar,
@@ -86,6 +87,7 @@ export const comercial: Item[] = [
 
 export const gestao: Item[] = [
   { title: "Financeiro", url: "/financeiro", icon: Banknote, financeOnly: true },
+  { title: "Notas fiscais", url: "/notas-fiscais", icon: FileText, financeOnly: true },
   { title: "Equipe", url: "/equipe", icon: Users, adminOnly: true },
   { title: "Central dos Sócios", url: "/socios", icon: Handshake, adminOnly: true },
 ];

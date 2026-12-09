@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { NfseDialog } from "@/features/nfse/NfseDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -203,6 +204,7 @@ function FaturamentoPage() {
   const [editSale, setEditSale] = useState<Sale | null>(null);
   const [deleteSale, setDeleteSale] = useState<Sale | null>(null);
   const [attachmentsSale, setAttachmentsSale] = useState<Sale | null>(null);
+  const [nfseSale, setNfseSale] = useState<string | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
 
   useEffect(() => {
@@ -503,7 +505,7 @@ function FaturamentoPage() {
                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>{meta.label}</span>
                       </div>
                     </div>
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       {s.status === "pendente" && (
                         <Button
                           className="h-11 flex-1"
@@ -520,6 +522,11 @@ function FaturamentoPage() {
                       <Button variant="secondary" className="h-11 flex-1" onClick={() => setEditSale(s)}>
                         <Pencil className="size-4" /> Editar
                       </Button>
+                      {s.status !== "cancelado" && !s.nf_emitida && (
+                        <Button variant="secondary" className="h-11 flex-1" onClick={() => setNfseSale(s.id)}>
+                          Emitir NFS-e
+                        </Button>
+                      )}
                       <Button variant="secondary" size="icon" className="size-11" aria-label="Anexos" onClick={() => setAttachmentsSale(s)}>
                         <Paperclip className="size-4" />
                       </Button>
@@ -615,6 +622,11 @@ function FaturamentoPage() {
                               <DropdownMenuItem onClick={() => setEditSale(s)}>
                                 <Pencil className="mr-2 size-4" /> Editar
                               </DropdownMenuItem>
+                              {s.status !== "cancelado" && !s.nf_emitida && (
+                                <DropdownMenuItem onClick={() => setNfseSale(s.id)}>
+                                  <FileText className="mr-2 size-4" /> Emitir NFS-e
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem onClick={() => setAttachmentsSale(s)}>
                                 <Paperclip className="mr-2 size-4" /> Anexos
                               </DropdownMenuItem>
@@ -681,6 +693,7 @@ function FaturamentoPage() {
         </Dialog>
       )}
 
+      <NfseDialog saleId={nfseSale} onClose={() => setNfseSale(null)} onDone={fetchSales} />
       {attachmentsSale && (
         <AttachmentsDialog
           sale={attachmentsSale}

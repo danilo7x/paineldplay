@@ -21,6 +21,7 @@ import { Route as AuthenticatedFaturamentoRouteImport } from './routes/_authenti
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated.financeiro'
 import { Route as AuthenticatedMaisRouteImport } from './routes/_authenticated.mais'
 import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated.notas'
+import { Route as AuthenticatedNotasFiscaisRouteImport } from './routes/_authenticated.notas-fiscais'
 import { Route as AuthenticatedPendenciasRouteImport } from './routes/_authenticated.pendencias'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated.perfil'
 import { Route as AuthenticatedRaniRouteImport } from './routes/_authenticated.rani'
@@ -105,6 +106,12 @@ const AuthenticatedNotasRoute = AuthenticatedNotasRouteImport.update({
   path: '/notas',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedNotasFiscaisRoute =
+  AuthenticatedNotasFiscaisRouteImport.update({
+    id: '/notas-fiscais',
+    path: '/notas-fiscais',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedPendenciasRoute = AuthenticatedPendenciasRouteImport.update({
   id: '/pendencias',
   path: '/pendencias',
@@ -242,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/mais': typeof AuthenticatedMaisRoute
   '/notas': typeof AuthenticatedNotasRoute
+  '/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/pendencias': typeof AuthenticatedPendenciasRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/rani': typeof AuthenticatedRaniRouteWithChildren
@@ -278,6 +286,7 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/mais': typeof AuthenticatedMaisRoute
   '/notas': typeof AuthenticatedNotasRoute
+  '/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/pendencias': typeof AuthenticatedPendenciasRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/socios': typeof AuthenticatedSociosRoute
@@ -315,6 +324,7 @@ export interface FileRoutesById {
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/mais': typeof AuthenticatedMaisRoute
   '/_authenticated/notas': typeof AuthenticatedNotasRoute
+  '/_authenticated/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/_authenticated/pendencias': typeof AuthenticatedPendenciasRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/rani': typeof AuthenticatedRaniRouteWithChildren
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/mais'
     | '/notas'
+    | '/notas-fiscais'
     | '/pendencias'
     | '/perfil'
     | '/rani'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/mais'
     | '/notas'
+    | '/notas-fiscais'
     | '/pendencias'
     | '/perfil'
     | '/socios'
@@ -425,6 +437,7 @@ export interface FileRouteTypes {
     | '/_authenticated/financeiro'
     | '/_authenticated/mais'
     | '/_authenticated/notas'
+    | '/_authenticated/notas-fiscais'
     | '/_authenticated/pendencias'
     | '/_authenticated/perfil'
     | '/_authenticated/rani'
@@ -541,6 +554,13 @@ declare module '@tanstack/react-router' {
       path: '/notas'
       fullPath: '/notas'
       preLoaderRoute: typeof AuthenticatedNotasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/notas-fiscais': {
+      id: '/_authenticated/notas-fiscais'
+      path: '/notas-fiscais'
+      fullPath: '/notas-fiscais'
+      preLoaderRoute: typeof AuthenticatedNotasFiscaisRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/pendencias': {
@@ -731,6 +751,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedMaisRoute: typeof AuthenticatedMaisRoute
   AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
+  AuthenticatedNotasFiscaisRoute: typeof AuthenticatedNotasFiscaisRoute
   AuthenticatedPendenciasRoute: typeof AuthenticatedPendenciasRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRaniRoute: typeof AuthenticatedRaniRouteWithChildren
@@ -763,6 +784,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedMaisRoute: AuthenticatedMaisRoute,
   AuthenticatedNotasRoute: AuthenticatedNotasRoute,
+  AuthenticatedNotasFiscaisRoute: AuthenticatedNotasFiscaisRoute,
   AuthenticatedPendenciasRoute: AuthenticatedPendenciasRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRaniRoute: AuthenticatedRaniRouteWithChildren,
